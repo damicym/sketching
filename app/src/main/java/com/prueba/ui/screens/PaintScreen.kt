@@ -8,6 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
+import com.prueba.data.defaultMainActions
 import com.prueba.ui.components.ActionsPill
 import com.prueba.ui.components.OptionsBtn
 import com.prueba.ui.components.PaintCanvas
@@ -22,7 +23,10 @@ fun PaintScreen() {
                 .padding(innerPadding)
         ) {
             PaintCanvas()
-            ActionsPill(modifier = Modifier.align(Alignment.BottomCenter))
+            ActionsPill(
+                modifier = Modifier.align(Alignment.BottomCenter),
+                items = defaultMainActions
+            )
             OptionsBtn(modifier = Modifier.align(Alignment.TopEnd))
         }
     }
