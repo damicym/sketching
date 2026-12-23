@@ -16,18 +16,31 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.prueba.data.ToolItem
-import com.prueba.data.defaultMainActions
-import com.prueba.data.defaultDrawTools
+import com.prueba.data.ActiveDropdown
+import com.prueba.data.DrawTool
+import com.prueba.data.MainAction
+import com.prueba.data.PaintUiState
 import com.prueba.ui.theme.MyApplicationTheme
 
 @Composable
-fun ActionsPill(
+fun MainActionsBar(
     modifier: Modifier = Modifier,
-    items: List<ToolItem> = emptyList()
+    items: List<MainAction> = MainAction.entries,
+    state: PaintUiState = PaintUiState(),
+    onActionClick: (MainAction) -> Unit,
+    onToolSelected: (DrawTool) -> Unit
 ) {
     Column(modifier = modifier) {
-        DropDownTools(modifier = Modifier.align(Alignment.CenterHorizontally), items = defaultDrawTools)
+        when (state.activeDropdown) {
+            ActiveDropdown.DRAW_TOOL -> SubActionsBar(
+                modifier = Modifier.align(Alignment.CenterHorizontally),
+                items = DrawTool.entries,
+                onToolSelected = onToolSelected
+            )
+            ActiveDropdown.COLOR -> {  }
+            ActiveDropdown.STROKE_WIDTH -> {  }
+            null -> Unit
+        }
         Surface(
             modifier = Modifier.padding(bottom = 12.dp),
             shape = RoundedCornerShape(50),
@@ -43,7 +56,7 @@ fun ActionsPill(
                 items.forEach { item ->
                     IconButton(
                         modifier = Modifier.size(56.dp),
-                        onClick = item.onClick
+                        onClick = { onActionClick(item) }
                     ) {
                         Icon(
                             modifier = Modifier.size(32.dp),
@@ -59,8 +72,12 @@ fun ActionsPill(
 
 @Preview(showBackground = true)
 @Composable
-private fun ActionsPillPreview() {
+private fun MainActionsBarPreview() {
     MyApplicationTheme {
-        ActionsPill(items = defaultMainActions)
+        MainActionsBar(
+            items = MainAction.entries,
+            onActionClick = {},
+            onToolSelected = {}
+        )
     }
 }

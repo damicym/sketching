@@ -1,14 +1,11 @@
 package com.prueba.ui.components
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MaterialTheme.colorScheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -20,15 +17,15 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.prueba.data.ToolItem
-import com.prueba.data.defaultDrawTools
+import com.prueba.data.DrawTool
 import com.prueba.ui.theme.MyApplicationTheme
 
 
 @Composable
-fun DropDownTools(
+fun SubActionsBar(
     modifier: Modifier = Modifier,
-    items: List<ToolItem> = emptyList()
+    items: List<DrawTool> = DrawTool.entries,
+    onToolSelected: (DrawTool) -> Unit
 ) {
     Surface(
         modifier = modifier
@@ -76,7 +73,7 @@ fun DropDownTools(
             items.forEach { item ->
                 IconButton(
                     modifier = Modifier.size(56.dp),
-                    onClick = item.onClick
+                    onClick = { onToolSelected(item) }
                 ) {
                     Icon(
                         modifier = Modifier.size(32.dp),
@@ -91,8 +88,11 @@ fun DropDownTools(
 
 @Preview(showBackground = true)
 @Composable
-private fun DropDownToolsPreview() {
+private fun SubActionsBarPreview() {
     MyApplicationTheme {
-        DropDownTools(items = defaultDrawTools)
+        SubActionsBar(
+            items = DrawTool.entries,
+            onToolSelected = {}
+        )
     }
 }
