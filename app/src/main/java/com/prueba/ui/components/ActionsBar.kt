@@ -10,15 +10,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.prueba.data.DisplayableSubAction
@@ -34,7 +32,8 @@ fun ActionsBar(
     state: PaintUiState = PaintUiState(),
     onActionClick: (MainAction) -> Unit = {},
     onToolClick: (DrawTool) -> Unit = {},
-    onColorClick: (Color) -> Unit = {}
+    onColorClick: (Color) -> Unit = {},
+    iconRotation: Float = 0f
 ) {
     val barShape = if (state.displayingSubAction == DisplayableSubAction.COLOR) {
         RoundedCornerShape(28.dp)
@@ -56,32 +55,38 @@ fun ActionsBar(
         ) {
             when (state.displayingSubAction) {
                 null -> {
-                    ActionIconButton(
+                    MyIconBtn(
                         icon = MainAction.STROKE_WIDTH.icon,
                         iconRes = MainAction.STROKE_WIDTH.iconRes,
                         label = MainAction.STROKE_WIDTH.label,
-                        onClick = { onActionClick(MainAction.STROKE_WIDTH) }
+                        onClick = { onActionClick(MainAction.STROKE_WIDTH) },
+                        iconRotation = iconRotation
                     )
-                    ActionIconButton(
+                    MyIconBtn(
                         icon = MainAction.UNDO.icon,
                         iconRes = MainAction.UNDO.iconRes,
                         label = MainAction.UNDO.label,
-                        onClick = { onActionClick(MainAction.UNDO) }
+                        onClick = { onActionClick(MainAction.UNDO) },
+                        iconRotation = iconRotation
                     )
-                    ActionIconButton(
+                    MyIconBtn(
                         icon = state.selectedTool.icon,
                         iconRes = state.selectedTool.iconRes,
                         label = state.selectedTool.label,
-                        onClick = { onActionClick(MainAction.DRAW_TOOL) }
+                        onClick = { onActionClick(MainAction.DRAW_TOOL) },
+                        iconRotation = iconRotation
                     )
-                    ActionIconButton(
+                    MyIconBtn(
                         icon = MainAction.REDO.icon,
                         iconRes = MainAction.REDO.iconRes,
                         label = MainAction.REDO.label,
-                        onClick = { onActionClick(MainAction.REDO) }
+                        onClick = { onActionClick(MainAction.REDO) },
+                        iconRotation = iconRotation
                     )
                     IconButton(
-                        modifier = Modifier.size(56.dp),
+                        modifier = Modifier
+                            .size(56.dp)
+                            .rotate(iconRotation),
                         onClick = { onActionClick(MainAction.COLOR) }
                     ) {
                         Surface(
@@ -94,30 +99,18 @@ fun ActionsBar(
                 }
                 DisplayableSubAction.DRAW_TOOL -> DrawTool.entries.forEach { tool ->
                     val isSelected = state.selectedTool == tool
-                    IconButton(
-                        modifier = Modifier
-                            .size(56.dp)
-                            .border(
-                                width = 2.dp,
-                                color = if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent,
-                                shape = CircleShape
-                            ),
+                    MyIconBtn(
+                        icon = tool.icon,
+                        iconRes = tool.iconRes,
+                        label = tool.label,
+                        modifier = Modifier.border(
+                            width = 2.dp,
+                            color = if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent,
+                            shape = CircleShape
+                        ),
+                        iconRotation = iconRotation,
                         onClick = { onToolClick(tool) }
-                    ) {
-                        if (tool.icon != null) {
-                            Icon(
-                                modifier = Modifier.size(32.dp),
-                                imageVector = tool.icon,
-                                contentDescription = tool.label
-                            )
-                        } else if (tool.iconRes != null) {
-                            Icon(
-                                modifier = Modifier.size(32.dp),
-                                painter = painterResource(tool.iconRes),
-                                contentDescription = tool.label
-                            )
-                        }
-                    }
+                    )
                 }
                 DisplayableSubAction.COLOR -> {
                     val colorOpts = ColorOption.entries
@@ -159,33 +152,6 @@ fun ActionsBar(
 
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun ActionIconButton(
-    icon: ImageVector?,
-    iconRes: Int?,
-    label: String,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit
-) {
-    IconButton(
-        modifier = modifier.size(56.dp),
-        onClick = onClick
-    ) {
-        when {
-            icon != null -> Icon(
-                modifier = Modifier.size(32.dp),
-                imageVector = icon,
-                contentDescription = label
-            )
-            iconRes != null -> Icon(
-                modifier = Modifier.size(32.dp),
-                painter = painterResource(iconRes),
-                contentDescription = label
-            )
         }
     }
 }

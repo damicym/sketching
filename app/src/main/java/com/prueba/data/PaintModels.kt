@@ -1,15 +1,17 @@
 package com.prueba.data
 
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.InsertDriveFile
 import androidx.compose.material.icons.automirrored.filled.Redo
 import androidx.compose.material.icons.automirrored.filled.Undo
-import androidx.compose.material.icons.filled.AutoFixNormal
 import androidx.compose.material.icons.filled.Brush
 import androidx.compose.material.icons.filled.Circle
 import androidx.compose.material.icons.filled.CropSquare
 import androidx.compose.material.icons.filled.FormatColorFill
+import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.RadioButtonUnchecked
+import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.TextFields
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.Color
@@ -25,6 +27,16 @@ enum class MainAction(
     DRAW_TOOL("Herramienta", Icons.Default.Brush),
     REDO("Adelante", Icons.AutoMirrored.Filled.Redo),
     COLOR("Color", Icons.Default.Palette)
+}
+
+enum class MainOption(
+    val label: String,
+    val icon: ImageVector? = null,
+    val iconRes: Int? = null
+) {
+    HOME("Inicio", Icons.Default.Home),
+    BLANK("Lienzo en blanco", Icons.AutoMirrored.Filled.InsertDriveFile),
+    SAVE("Guardar", Icons.Default.Save),
 }
 
 enum class DrawTool(

@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import com.prueba.data.DisplayableSubAction
 import com.prueba.data.DrawTool
 import com.prueba.data.MainAction
+import com.prueba.data.MainOption
 import com.prueba.data.PaintUiState
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -14,6 +15,14 @@ import kotlinx.coroutines.flow.update
 class PaintViewModel : ViewModel() {
     private val _uiState = MutableStateFlow(PaintUiState())
     val uiState: StateFlow<PaintUiState> = _uiState.asStateFlow()
+
+    fun onOptClick(opt: MainOption) {
+        when (opt) {
+            MainOption.HOME -> {}
+            MainOption.BLANK -> {}
+            MainOption.SAVE -> {}
+        }
+    }
 
     fun onActionClick(action: MainAction) {
         when (action) {
