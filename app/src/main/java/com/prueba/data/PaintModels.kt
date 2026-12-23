@@ -13,8 +13,13 @@ import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material.icons.filled.TextFields
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.Color
+import com.prueba.R
 
-enum class MainAction(val label: String, val icon: ImageVector) {
+enum class MainAction(
+    val label: String,
+    val icon: ImageVector? = null,
+    val iconRes: Int? = null
+) {
     STROKE_WIDTH("Grosor", Icons.Default.Circle),
     UNDO("Atrás", Icons.AutoMirrored.Filled.Undo),
     DRAW_TOOL("Herramienta", Icons.Default.Brush),
@@ -22,22 +27,48 @@ enum class MainAction(val label: String, val icon: ImageVector) {
     COLOR("Color", Icons.Default.Palette)
 }
 
-enum class DrawTool(val label: String, val icon: ImageVector) {
-    BRUSH("Pincel", Icons.Default.Brush),
-    ERASER("Goma", Icons.Default.AutoFixNormal),
-    BUCKET("Balde", Icons.Default.FormatColorFill),
-    TEXT("Texto", Icons.Default.TextFields),
-    RECTANGLE("Cuadrado", Icons.Default.CropSquare),
-    CIRCLE("Círculo", Icons.Default.RadioButtonUnchecked)
+enum class DrawTool(
+    val label: String,
+    val icon: ImageVector? = null,
+    val iconRes: Int? = null
+) {
+    BRUSH("Pincel", icon = Icons.Default.Brush),
+    ERASER("Goma", iconRes = R.drawable.ink_eraser),
+    BUCKET("Balde", icon = Icons.Default.FormatColorFill),
+    TEXT("Texto", icon = Icons.Default.TextFields),
+    RECTANGLE("Cuadrado", icon = Icons.Default.CropSquare),
+    CIRCLE("Círculo", icon = Icons.Default.RadioButtonUnchecked)
 }
 
-enum class ActiveDropdown {
-    STROKE_WIDTH, DRAW_TOOL, COLOR
+enum class ColorOption(val label: String, val color: Color) {
+    BLACK("Negro", Color(0xFF0A0A0A)),
+    DARK_GRAY("Gris oscuro", Color(0xFF595959)),
+    BLUE("Azul", Color(0xFF1049B8)),
+//    WHITE("Blanco", Color(0xFFFFFFFF)),
+//    LIGHT_GRAY("Gris claro", Color(0xFFC2C2C2)),
+//    SKY_BLUE("Celeste", Color(0xFF20B5F6)),
+//    DARK_GREEN("Verde oscuro", Color(0xFF137328)),
+//    DARK_RED("Rojo oscuro", Color(0xFF8B0000)),
+    BROWN("Marrón", Color(0xFF844210)),
+    GREEN("Verde", Color(0xFF1DB946)),
+    RED("Rojo", Color(0xFFFF1E1E)),
+    ORANGE("Naranja", Color(0xFFFF8C1A)),
+//    OCHRE("Ocre", Color(0xFFB46E2A)),
+//    MAGENTA("Magenta", Color(0xFF8E004F)),
+    DUSTY_ROSE("Rosa viejo", Color(0xFFC06060)),
+    YELLOW("Amarillo", Color(0xFFFFD600)),
+    HOT_PINK("Fucsia", Color(0xFFFF007F)),
+//    LIGHT_PINK("Rosa claro", Color(0xFFFFB6C1))
+}
+
+enum class DisplayableSubAction {
+    DRAW_TOOL, COLOR, STROKE_WIDTH
 }
 
 data class PaintUiState(
-    val activeDropdown: ActiveDropdown? = null,
+    val displayingSubAction: DisplayableSubAction? = null,
     val selectedTool: DrawTool = DrawTool.BRUSH,
     val selectedColor: Color = Color.Black,
     val strokeWidth: Float = 8f
+    /* acá algo de historial probablemente */
 )

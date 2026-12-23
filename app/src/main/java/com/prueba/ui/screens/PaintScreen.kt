@@ -11,8 +11,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.prueba.data.MainAction
-import com.prueba.ui.components.MainActionsBar
+import com.prueba.ui.components.ActionsBar
 import com.prueba.ui.components.OptionsBtn
 import com.prueba.ui.components.PaintCanvas
 import com.prueba.ui.theme.MyApplicationTheme
@@ -28,12 +27,12 @@ fun PaintScreen(viewModel: PaintViewModel = viewModel()) {
                 .padding(innerPadding)
         ) {
             PaintCanvas()
-            MainActionsBar(
+            ActionsBar(
                 modifier = Modifier.align(Alignment.BottomCenter),
-                items = MainAction.entries,
                 state = state,
-                onActionClick = { action -> viewModel.onMainAction(action) },
-                onToolSelected = { tool -> viewModel.onToolSelected(tool) }
+                onActionClick = { action -> viewModel.onActionClick(action) },
+                onToolClick = { tool -> viewModel.onToolClick(tool) },
+                onColorClick = { color -> viewModel.onColorClick(color) }
             )
             OptionsBtn(modifier = Modifier.align(Alignment.TopEnd))
         }
