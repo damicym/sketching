@@ -21,7 +21,12 @@ class PaintViewModel : ViewModel() {
             MainOption.HOME -> {}
             MainOption.BLANK -> {}
             MainOption.SAVE -> {}
+            MainOption.TOGGLE_DROPDOWN -> toggleOptsDropdown()
         }
+    }
+
+    fun toggleOptsDropdown() {
+        _uiState.update { it.copy(isOptsDropdownExpanded = !it.isOptsDropdownExpanded) }
     }
 
     fun onActionClick(action: MainAction) {

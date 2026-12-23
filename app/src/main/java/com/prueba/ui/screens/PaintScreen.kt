@@ -74,8 +74,9 @@ fun PaintScreen(viewModel: PaintViewModel = viewModel()) {
                 onColorClick = { color -> viewModel.onColorClick(color) },
                 iconRotation = iconRotation
             )
-            OptionsBar(modifier = Modifier
-                .align(Alignment.TopEnd),
+            OptionsBar(
+                modifier = Modifier.align(Alignment.TopEnd),
+                isExpanded = state.isOptsDropdownExpanded,
                 iconRotation = iconRotation,
                 onOptClick = { opt -> viewModel.onOptClick(opt) }
             )

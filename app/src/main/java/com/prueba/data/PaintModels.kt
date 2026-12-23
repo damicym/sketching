@@ -5,6 +5,7 @@ import androidx.compose.material.icons.automirrored.filled.InsertDriveFile
 import androidx.compose.material.icons.automirrored.filled.Redo
 import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.filled.Brush
+import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.Circle
 import androidx.compose.material.icons.filled.CropSquare
 import androidx.compose.material.icons.filled.FormatColorFill
@@ -32,11 +33,13 @@ enum class MainAction(
 enum class MainOption(
     val label: String,
     val icon: ImageVector? = null,
-    val iconRes: Int? = null
+    val iconRes: Int? = null,
+    val inDropdown: Boolean = true,
 ) {
     HOME("Inicio", Icons.Default.Home),
     BLANK("Lienzo en blanco", Icons.AutoMirrored.Filled.InsertDriveFile),
     SAVE("Guardar", Icons.Default.Save),
+    TOGGLE_DROPDOWN("Menú", Icons.Default.ChevronLeft, inDropdown = false)
 }
 
 enum class DrawTool(
@@ -81,6 +84,7 @@ data class PaintUiState(
     val displayingSubAction: DisplayableSubAction? = null,
     val selectedTool: DrawTool = DrawTool.BRUSH,
     val selectedColor: Color = Color.Black,
-    val strokeWidth: Float = 8f
+    val strokeWidth: Float = 8f,
+    val isOptsDropdownExpanded: Boolean = false
     /* acá algo de historial probablemente */
 )
