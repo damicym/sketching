@@ -1,8 +1,12 @@
 package com.prueba.ui.components
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -17,6 +21,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
@@ -42,6 +47,19 @@ fun OptionsBar(
         targetValue = if (isExpanded) 180f else 0f
     )
 
+    val toggleBgColor by animateColorAsState(
+        targetValue = if (isExpanded) {
+            Color.Transparent
+        } else {
+            MaterialTheme.colorScheme.surfaceContainerLow
+        },
+        animationSpec = if (isExpanded) {
+            tween(durationMillis = 0)
+        } else {
+            tween(durationMillis = 150, delayMillis = 250)
+        }
+    )
+
     Row(
         modifier = modifier
             .padding(top = 8.dp)
@@ -52,20 +70,16 @@ fun OptionsBar(
         Surface(
             onClick = { toggleOptsDropdown() },
             modifier = Modifier
-                .width(24.dp)
+                .width(if (isExpanded) 32.dp else 24.dp)
                 .height(46.dp),
             shape = RoundedCornerShape(
                 topStartPercent = 50,
                 bottomStartPercent = 50
             ),
-            color = if (isExpanded) Color.Transparent
-                else MaterialTheme.colorScheme.surfaceContainerLow,
-            shadowElevation = if (isExpanded) 0.dp else 2.dp,
-            border = if (isExpanded) null
-                else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+            color = toggleBgColor
         ) {
             Box(contentAlignment = Alignment.Center) {
-                val iconTint = MaterialTheme.colorScheme.onSurfaceVariant
+                val iconTint = if (isExpanded) MaterialTheme.colorScheme.surfaceContainerLow else MaterialTheme.colorScheme.onSurfaceVariant
                 val iconModifier = Modifier
                     .size(18.dp)
                     .rotate(toggleMenuIconRotation)
