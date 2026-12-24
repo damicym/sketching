@@ -20,9 +20,16 @@ class PaintViewModel : ViewModel() {
     fun onOptClick(opt: MainOption) {
         when (opt) {
             MainOption.HOME -> {}
-            MainOption.BLANK -> {}
+            MainOption.BLANK -> { clearCanvas() }
             MainOption.SAVE -> {}
         }
+    }
+
+    private fun clearCanvas() {
+        _uiState.update { it.copy(
+            lines = emptyList(),
+            redoLines = emptyList()
+        ) }
     }
 
     fun toggleOptsDropdown() {
@@ -67,11 +74,23 @@ class PaintViewModel : ViewModel() {
     }
 
     private fun undo() {
-
+        _uiState.update { current ->
+            val lastLine = current.lines.lastOrNull() ?: return@update current
+            current.copy(
+                lines = current.lines.dropLast(1),
+                redoLines = current.redoLines + lastLine
+            )
+        }
     }
 
     private fun redo() {
-
+        _uiState.update { current ->
+            val lastRedoLine = current.redoLines.lastOrNull() ?: return@update current
+            current.copy(
+                lines = current.lines + lastRedoLine,
+                redoLines = current.redoLines.dropLast(1)
+            )
+        }
     }
 
     fun onAddLine(line: Line) {

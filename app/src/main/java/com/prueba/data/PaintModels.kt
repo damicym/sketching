@@ -99,7 +99,8 @@ data class PaintUiState(
     val selectedColorOpt: ColorOption = ColorOption.BLACK,
     val strokeWidth: Float = PaintConfig.DEFAULT_STROKE_WIDTH,
     val isOptsDropdownExpanded: Boolean = false,
-    var lines: List<Line> = emptyList()
+    val lines: List<Line> = emptyList(),
+    val redoLines: List<Line> = emptyList()
 )
 
 data class Line(
