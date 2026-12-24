@@ -35,7 +35,7 @@ enum class MainAction(
 enum class MainOption(
     val label: String,
     val icon: ImageVector? = null,
-    val iconRes: Int? = null,
+    val iconRes: Int? = null
 ) {
     HOME("Inicio", Icons.Default.Home),
     BLANK("Lienzo en blanco", Icons.AutoMirrored.Filled.InsertDriveFile),
@@ -99,8 +99,8 @@ data class PaintUiState(
     val selectedColorOpt: ColorOption = ColorOption.BLACK,
     val strokeWidth: Float = PaintConfig.DEFAULT_STROKE_WIDTH,
     val isOptsDropdownExpanded: Boolean = false,
-    val lines: List<Line> = emptyList(),
-    val redoLines: List<Line> = emptyList()
+    val strokes: List<Stroke> = emptyList(),
+    val redoStrokes: List<Stroke> = emptyList()
 )
 
 data class Line(
@@ -108,4 +108,9 @@ data class Line(
     val end: Offset,
     val color: Color = Color.Black,
     val strokeWidth: Float = PaintConfig.DEFAULT_STROKE_WIDTH
+)
+
+data class Stroke(
+    val lines: List<Line> = emptyList(),
+    val isClear: Boolean = false
 )

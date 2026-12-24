@@ -23,20 +23,23 @@ fun MyIconBtn(
     iconSize: Dp = 32.dp,
     tint: Color = LocalContentColor.current,
     iconRotation: Float = 0f,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    enabled: Boolean = true
 ) {
     IconButton(
         modifier = modifier
             .size(buttonSize)
             .rotate(iconRotation),
-        onClick = onClick
+        onClick = onClick,
+        enabled = enabled
     ) {
+        val iconTint = if (enabled) tint else tint.copy(alpha = 0.38f)
         when {
             icon != null -> Icon(
                 modifier = Modifier.size(iconSize),
                 imageVector = icon,
                 contentDescription = label,
-                tint = tint
+                tint = iconTint
             )
             iconRes != null -> Icon(
                 modifier = Modifier.size(iconSize),

@@ -26,6 +26,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.prueba.data.MainOption
 import com.prueba.data.PaintConfig
+import com.prueba.data.PaintUiState
 import com.prueba.ui.theme.MyApplicationTheme
 
 @Composable
@@ -34,7 +35,8 @@ fun OptionsBar(
     isExpanded: Boolean = false,
     iconRotation: Float = 0f,
     onOptClick: (MainOption) -> Unit = {},
-    toggleOptsDropdown: () -> Unit
+    toggleOptsDropdown: () -> Unit,
+    state: PaintUiState
 ) {
     val toggleMenuIconRotation by animateFloatAsState(
         targetValue = if (isExpanded) 180f else 0f
@@ -42,7 +44,7 @@ fun OptionsBar(
 
     Row(
         modifier = modifier
-            .padding(top = 8.dp/*, end = if (isExpanded) 8.dp else 0.dp*/)
+            .padding(top = 8.dp)
             .heightIn(min = 46.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -90,6 +92,11 @@ fun OptionsBar(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     opts.forEach { opt ->
+                        val isEnabled = when (opt) {
+                            MainOption.BLANK, MainOption.SAVE -> state.strokes.isNotEmpty()
+                            MainOption.HOME -> true
+                        }
+
                         MyIconBtn(
                             icon = opt.icon,
                             iconRes = opt.iconRes,
@@ -98,7 +105,8 @@ fun OptionsBar(
                             iconSize = 20.dp,
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             iconRotation = iconRotation,
-                            onClick = { onOptClick(opt) }
+                            onClick = { onOptClick(opt) },
+                            enabled = isEnabled
                         )
                     }
                 }

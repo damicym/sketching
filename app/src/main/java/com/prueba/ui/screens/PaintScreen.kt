@@ -24,9 +24,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.dp
 
 @Composable
 fun PaintScreen(viewModel: PaintViewModel = viewModel()) {
@@ -74,6 +72,7 @@ fun PaintScreen(viewModel: PaintViewModel = viewModel()) {
         ) {
             PaintCanvas(
                 state = state,
+                onAddStroke = { viewModel.onStartStroke() },
                 onAddLine = { line -> viewModel.onAddLine(line) }
             )
             ActionsBar(
@@ -91,7 +90,8 @@ fun PaintScreen(viewModel: PaintViewModel = viewModel()) {
                 isExpanded = state.isOptsDropdownExpanded,
                 iconRotation = iconRotation,
                 onOptClick = { opt -> viewModel.onOptClick(opt) },
-                toggleOptsDropdown = { viewModel.toggleOptsDropdown() }
+                toggleOptsDropdown = { viewModel.toggleOptsDropdown() },
+                state = state
             )
         }
     }

@@ -81,7 +81,8 @@ fun ActionsBar(
                         iconRes = MainAction.UNDO.iconRes,
                         label = MainAction.UNDO.label,
                         onClick = { onActionClick(MainAction.UNDO) },
-                        iconRotation = iconRotation
+                        iconRotation = iconRotation,
+                        enabled = state.strokes.isNotEmpty()
                     )
                     MyIconBtn(
                         icon = state.selectedTool.icon,
@@ -95,7 +96,8 @@ fun ActionsBar(
                         iconRes = MainAction.REDO.iconRes,
                         label = MainAction.REDO.label,
                         onClick = { onActionClick(MainAction.REDO) },
-                        iconRotation = iconRotation
+                        iconRotation = iconRotation,
+                        enabled = state.redoStrokes.isNotEmpty()
                     )
                     IconButton(
                         modifier = Modifier

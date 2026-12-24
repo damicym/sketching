@@ -20,9 +20,11 @@ import com.prueba.data.PaintUiState
 fun PaintCanvas(
     modifier: Modifier = Modifier,
     state: PaintUiState,
+    onAddStroke: () -> Unit,
     onAddLine: (Line) -> Unit
 ) {
     val currentState by rememberUpdatedState(state)
+    val currentOnAddStroke by rememberUpdatedState(onAddStroke)
     val currentOnAddLine by rememberUpdatedState(onAddLine)
 
     Canvas(
@@ -30,17 +32,22 @@ fun PaintCanvas(
             .fillMaxSize()
             .background(Color.White)
             .pointerInput(Unit) {
-                detectDragGestures { change, dragAmount ->
-                    change.consume()
-                    val latestState = currentState
-                    val line = Line(
-                        start = change.position - dragAmount,
-                        end = change.position,
-                        color = latestState.selectedColorOpt.color,
-                        strokeWidth = latestState.strokeWidth
-                    )
-                    currentOnAddLine(line)
-                }
+                detectDragGestures(
+                    onDrag = { change, dragAmount ->
+                        change.consume()
+                        val latestState = currentState
+                        val line = Line(
+                            start = change.position - dragAmount,
+                            end = change.position,
+                            color = latestState.selectedColorOpt.color,
+                            strokeWidth = latestState.strokeWidth
+                        )
+                        currentOnAddLine(line)
+                    },
+                    onDragStart = {
+                        currentOnAddStroke()
+                    }
+                )
             }
             .pointerInput(Unit) {
                 detectTapGestures { offset ->
@@ -51,18 +58,25 @@ fun PaintCanvas(
                         color = latestState.selectedColorOpt.color,
                         strokeWidth = latestState.strokeWidth
                     )
+                    currentOnAddStroke()
                     currentOnAddLine(line)
                 }
             }
     ) {
-        state.lines.forEach { line ->
-            drawLine(
-                color = line.color,
-                start = line.start,
-                end = line.end,
-                strokeWidth = line.strokeWidth.dp.toPx(),
-                cap = StrokeCap.Round
-            )
+        state.strokes.forEach { stroke ->
+            if (stroke.isClear) {
+                drawRect(color = Color.White)
+            } else {
+                stroke.lines.forEach { line ->
+                    drawLine(
+                        color = line.color,
+                        start = line.start,
+                        end = line.end,
+                        strokeWidth = line.strokeWidth.dp.toPx(),
+                        cap = StrokeCap.Round
+                    )
+                }
+            }
         }
     }
 }

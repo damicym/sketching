@@ -8,6 +8,7 @@ import com.prueba.data.Line
 import com.prueba.data.MainAction
 import com.prueba.data.MainOption
 import com.prueba.data.PaintUiState
+import com.prueba.data.Stroke
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -26,10 +27,12 @@ class PaintViewModel : ViewModel() {
     }
 
     private fun clearCanvas() {
-        _uiState.update { it.copy(
-            lines = emptyList(),
-            redoLines = emptyList()
-        ) }
+        _uiState.update {
+            it.copy(
+                strokes = it.strokes + Stroke(isClear = true),
+                redoStrokes = emptyList()
+            )
+        }
     }
 
     fun toggleOptsDropdown() {
@@ -75,26 +78,40 @@ class PaintViewModel : ViewModel() {
 
     private fun undo() {
         _uiState.update { current ->
-            val lastLine = current.lines.lastOrNull() ?: return@update current
+            val lastStroke = current.strokes.lastOrNull() ?: return@update current
             current.copy(
-                lines = current.lines.dropLast(1),
-                redoLines = current.redoLines + lastLine
+                strokes = current.strokes.dropLast(1),
+                redoStrokes = current.redoStrokes + lastStroke
             )
         }
     }
 
     private fun redo() {
         _uiState.update { current ->
-            val lastRedoLine = current.redoLines.lastOrNull() ?: return@update current
+            val lastRedoStroke = current.redoStrokes.lastOrNull() ?: return@update current
             current.copy(
-                lines = current.lines + lastRedoLine,
-                redoLines = current.redoLines.dropLast(1)
+                strokes = current.strokes + lastRedoStroke,
+                redoStrokes = current.redoStrokes.dropLast(1)
+            )
+        }
+    }
+
+    fun onStartStroke() {
+        _uiState.update {
+            val new = Stroke()
+            it.copy(
+                strokes = it.strokes + new,
+                redoStrokes = emptyList()
             )
         }
     }
 
     fun onAddLine(line: Line) {
-        _uiState.update { it.copy(lines = it.lines + line) }
+        _uiState.update {
+            val lastStroke = it.strokes.lastOrNull() ?: return@update it
+            it.copy(strokes = it.strokes.dropLast(1) + lastStroke.copy(lines = lastStroke.lines + line))
+        }
     }
+
 
 }
