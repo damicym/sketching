@@ -1,19 +1,26 @@
 package com.prueba.ui.components
 
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
@@ -23,6 +30,7 @@ import com.prueba.data.DisplayableSubAction
 import com.prueba.data.ColorOption
 import com.prueba.data.DrawTool
 import com.prueba.data.MainAction
+import com.prueba.data.PaintConfig
 import com.prueba.data.PaintUiState
 import com.prueba.ui.theme.MyApplicationTheme
 
@@ -32,10 +40,15 @@ fun ActionsBar(
     state: PaintUiState = PaintUiState(),
     onActionClick: (MainAction) -> Unit = {},
     onToolClick: (DrawTool) -> Unit = {},
-    onColorClick: (Color) -> Unit = {},
+    onColorClick: (ColorOption) -> Unit = {},
+    onChangeStrokeWidth: (Float) -> Unit = {},
+    onReadyStrokeWidth: (Float) -> Unit = {},
     iconRotation: Float = 0f
 ) {
-    val barShape = if (state.displayingSubAction == DisplayableSubAction.COLOR) {
+    val barShape = if (
+        state.displayingSubAction == DisplayableSubAction.COLOR
+        || state.displayingSubAction == DisplayableSubAction.STROKE_WIDTH
+        ) {
         RoundedCornerShape(28.dp)
     } else {
         RoundedCornerShape(50)
@@ -60,7 +73,8 @@ fun ActionsBar(
                         iconRes = MainAction.STROKE_WIDTH.iconRes,
                         label = MainAction.STROKE_WIDTH.label,
                         onClick = { onActionClick(MainAction.STROKE_WIDTH) },
-                        iconRotation = iconRotation
+                        iconRotation = iconRotation,
+                        iconSize = state.strokeWidth.dp
                     )
                     MyIconBtn(
                         icon = MainAction.UNDO.icon,
@@ -92,7 +106,7 @@ fun ActionsBar(
                         Surface(
                             modifier = Modifier.size(32.dp),
                             shape = CircleShape,
-                            color = state.selectedColor,
+                            color = state.selectedColorOpt.color,
                             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
                         ) {}
                     }
@@ -132,9 +146,9 @@ fun ActionsBar(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 column.forEach { option ->
-                                    val isSelected = state.selectedColor == option.color
+                                    val isSelected = state.selectedColorOpt == option
                                     Surface(
-                                        onClick = { onColorClick(option.color) },
+                                        onClick = { onColorClick(option) },
                                         shape = CircleShape,
                                         color = option.color,
                                         border = BorderStroke(
@@ -149,11 +163,65 @@ fun ActionsBar(
                     }
                 }
                 DisplayableSubAction.STROKE_WIDTH -> {
-
+                    MySlider(
+                        value = state.strokeWidth,
+                        onChange = { onChangeStrokeWidth(it) },
+                        onFinished = { onReadyStrokeWidth(it) },
+                        state = state
+                    )
                 }
             }
         }
     }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun MySlider(
+    value: Float,
+    onChange: (Float) -> Unit,
+    onFinished: (Float) -> Unit,
+    state: PaintUiState
+){
+    val animatedThumbSize by animateDpAsState(
+        targetValue = value.coerceIn(PaintConfig.MIN_STROKE_WIDTH, PaintConfig.MAX_STROKE_WIDTH).dp,
+        label = "thumbSize"
+    )
+    Slider(
+        value = value,
+        onValueChange = { onChange(it) },
+        onValueChangeFinished = {
+            onFinished(value)
+        },
+        valueRange = PaintConfig.MIN_STROKE_WIDTH..PaintConfig.MAX_STROKE_WIDTH,
+        steps = 3,
+        modifier = Modifier
+            .width(300.dp)
+            .padding(start= 8.dp, end = 8.dp),
+        thumb = {
+            Box(
+                modifier = Modifier.size(PaintConfig.MAX_STROKE_WIDTH.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Surface(
+                    shape = CircleShape,
+                    color = state.selectedColorOpt.color,
+                    modifier = Modifier.size(animatedThumbSize)
+                ) {}
+            }
+        },
+        track = { sliderState ->
+            SliderDefaults.Track(
+                sliderState = sliderState,
+                colors = SliderDefaults.colors(
+                    activeTrackColor = state.selectedColorOpt.color,
+                    inactiveTrackColor = MaterialTheme.colorScheme.secondaryContainer
+                ),
+                thumbTrackGapSize = 1.dp,
+                drawStopIndicator = null
+            )
+        }
+    )
 }
 
 @Preview(showBackground = true)

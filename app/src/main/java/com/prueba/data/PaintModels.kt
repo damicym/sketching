@@ -34,12 +34,16 @@ enum class MainOption(
     val label: String,
     val icon: ImageVector? = null,
     val iconRes: Int? = null,
-    val inDropdown: Boolean = true,
 ) {
     HOME("Inicio", Icons.Default.Home),
     BLANK("Lienzo en blanco", Icons.AutoMirrored.Filled.InsertDriveFile),
     SAVE("Guardar", Icons.Default.Save),
-    TOGGLE_DROPDOWN("Menú", Icons.Default.ChevronLeft, inDropdown = false)
+}
+
+object PaintConfig {
+    const val MIN_STROKE_WIDTH = 6f
+    const val MAX_STROKE_WIDTH = 32f
+    val TOGGLE_MENU_ICON = Icons.Default.ChevronLeft
 }
 
 enum class DrawTool(
@@ -83,7 +87,7 @@ enum class DisplayableSubAction {
 data class PaintUiState(
     val displayingSubAction: DisplayableSubAction? = null,
     val selectedTool: DrawTool = DrawTool.BRUSH,
-    val selectedColor: Color = Color.Black,
+    val selectedColorOpt: ColorOption = ColorOption.BLACK,
     val strokeWidth: Float = 8f,
     val isOptsDropdownExpanded: Boolean = false
     /* acá algo de historial probablemente */

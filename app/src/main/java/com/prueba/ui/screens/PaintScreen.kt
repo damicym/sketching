@@ -17,6 +17,7 @@ import com.prueba.ui.components.OptionsBar
 import com.prueba.ui.components.PaintCanvas
 import com.prueba.ui.theme.MyApplicationTheme
 import android.view.OrientationEventListener
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.mutableFloatStateOf
@@ -30,9 +31,16 @@ import androidx.compose.ui.unit.dp
 @Composable
 fun PaintScreen(viewModel: PaintViewModel = viewModel()) {
     val state by viewModel.uiState.collectAsState()
+
+    val hasOpenOverlay = state.displayingSubAction != null
+    BackHandler(enabled = hasOpenOverlay) {
+        when {
+            state.displayingSubAction != null -> viewModel.closeSubActionPanel()
+        }
+    }
+
     val context = LocalContext.current
     var targetRotation by remember { mutableFloatStateOf(0f) }
-
     DisposableEffect(Unit) {
         val activity = context as? Activity
         activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
@@ -40,7 +48,6 @@ fun PaintScreen(viewModel: PaintViewModel = viewModel()) {
             activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
         }
     }
-
     DisposableEffect(context) {
         val listener = object : OrientationEventListener(context) {
             override fun onOrientationChanged(orientation: Int) {
@@ -71,14 +78,17 @@ fun PaintScreen(viewModel: PaintViewModel = viewModel()) {
                 state = state,
                 onActionClick = { action -> viewModel.onActionClick(action) },
                 onToolClick = { tool -> viewModel.onToolClick(tool) },
-                onColorClick = { color -> viewModel.onColorClick(color) },
+                onColorClick = { colorOpt -> viewModel.onColorClick(colorOpt) },
+                onChangeStrokeWidth = { width -> viewModel.onChangeStrokeWidth(width) },
+                onReadyStrokeWidth = { _width -> viewModel.onReadyStrokeWidth(_width) },
                 iconRotation = iconRotation
             )
             OptionsBar(
                 modifier = Modifier.align(Alignment.TopEnd),
                 isExpanded = state.isOptsDropdownExpanded,
                 iconRotation = iconRotation,
-                onOptClick = { opt -> viewModel.onOptClick(opt) }
+                onOptClick = { opt -> viewModel.onOptClick(opt) },
+                toggleOptsDropdown = { viewModel.toggleOptsDropdown() }
             )
         }
     }

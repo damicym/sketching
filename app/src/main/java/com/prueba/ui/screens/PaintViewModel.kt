@@ -1,7 +1,7 @@
 package com.prueba.ui.screens
 
-import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.ViewModel
+import com.prueba.data.ColorOption
 import com.prueba.data.DisplayableSubAction
 import com.prueba.data.DrawTool
 import com.prueba.data.MainAction
@@ -21,12 +21,15 @@ class PaintViewModel : ViewModel() {
             MainOption.HOME -> {}
             MainOption.BLANK -> {}
             MainOption.SAVE -> {}
-            MainOption.TOGGLE_DROPDOWN -> toggleOptsDropdown()
         }
     }
 
     fun toggleOptsDropdown() {
         _uiState.update { it.copy(isOptsDropdownExpanded = !it.isOptsDropdownExpanded) }
+    }
+
+    fun closeSubActionPanel() {
+        _uiState.update { it.copy(displayingSubAction = null) }
     }
 
     fun onActionClick(action: MainAction) {
@@ -43,8 +46,16 @@ class PaintViewModel : ViewModel() {
         _uiState.update { it.copy(selectedTool = tool, displayingSubAction = null) }
     }
 
-    fun onColorClick(color: Color) {
-        _uiState.update { it.copy(selectedColor = color, displayingSubAction = null) }
+    fun onColorClick(colorOpt: ColorOption) {
+        _uiState.update { it.copy(selectedColorOpt = colorOpt, displayingSubAction = null) }
+    }
+
+    fun onChangeStrokeWidth(width: Float) {
+        _uiState.update { it.copy(strokeWidth = width) }
+    }
+
+    fun onReadyStrokeWidth(_width: Float) {
+        _uiState.update { it.copy(displayingSubAction = null) }
     }
 
     private fun changeDisplayingSubAction(target: DisplayableSubAction) {

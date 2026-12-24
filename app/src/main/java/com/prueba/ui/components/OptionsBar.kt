@@ -25,6 +25,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.prueba.data.MainOption
+import com.prueba.data.PaintConfig
 import com.prueba.ui.theme.MyApplicationTheme
 
 @Composable
@@ -32,7 +33,8 @@ fun OptionsBar(
     modifier: Modifier = Modifier,
     isExpanded: Boolean = false,
     iconRotation: Float = 0f,
-    onOptClick: (MainOption) -> Unit = {}
+    onOptClick: (MainOption) -> Unit = {},
+    toggleOptsDropdown: () -> Unit
 ) {
     val toggleMenuIconRotation by animateFloatAsState(
         targetValue = if (isExpanded) 180f else 0f
@@ -45,9 +47,8 @@ fun OptionsBar(
         verticalAlignment = Alignment.CenterVertically
     ) {
         val opts = MainOption.entries
-        val toggleMenuOpt = opts.find { !it.inDropdown } as MainOption
         Surface(
-            onClick = { onOptClick(toggleMenuOpt) },
+            onClick = { toggleOptsDropdown() },
             modifier = Modifier
                 .width(24.dp)
                 .height(46.dp),
@@ -66,20 +67,12 @@ fun OptionsBar(
                 val iconModifier = Modifier
                     .size(18.dp)
                     .rotate(toggleMenuIconRotation)
-                when {
-                    toggleMenuOpt.icon != null -> Icon(
-                        modifier = iconModifier,
-                        imageVector = toggleMenuOpt.icon,
-                        contentDescription = toggleMenuOpt.label,
-                        tint = iconTint
-                    )
-                    toggleMenuOpt.iconRes != null -> Icon(
-                        modifier = iconModifier,
-                        painter = painterResource(toggleMenuOpt.iconRes),
-                        contentDescription = toggleMenuOpt.label,
-                        tint = iconTint
-                    )
-                }
+                Icon(
+                    modifier = iconModifier,
+                    imageVector = PaintConfig.TOGGLE_MENU_ICON,
+                    contentDescription = "Menú",
+                    tint = iconTint
+                )
             }
         }
         AnimatedVisibility(visible = isExpanded) {
@@ -96,9 +89,7 @@ fun OptionsBar(
                     horizontalArrangement = Arrangement.spacedBy(2.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    opts.filter {
-                        it.inDropdown
-                    }.forEach { opt ->
+                    opts.forEach { opt ->
                         MyIconBtn(
                             icon = opt.icon,
                             iconRes = opt.iconRes,
@@ -113,13 +104,5 @@ fun OptionsBar(
                 }
             }
         }
-    }
-}
-
-@Preview(showBackground = true)
-@Composable
-private fun OptionsBarPreview() {
-    MyApplicationTheme {
-        OptionsBar(isExpanded = true)
     }
 }
