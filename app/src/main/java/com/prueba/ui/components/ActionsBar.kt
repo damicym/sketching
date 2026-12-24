@@ -194,7 +194,7 @@ private fun MySlider(
             onFinished(value)
         },
         valueRange = PaintConfig.MIN_STROKE_WIDTH..PaintConfig.MAX_STROKE_WIDTH,
-        steps = 3,
+        steps = PaintConfig.STROKE_WIDTH_SLIDER_STEPS,
         modifier = Modifier
             .width(300.dp)
             .padding(start= 8.dp, end = 8.dp),

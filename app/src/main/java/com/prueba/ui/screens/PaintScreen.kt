@@ -72,7 +72,10 @@ fun PaintScreen(viewModel: PaintViewModel = viewModel()) {
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
-            PaintCanvas()
+            PaintCanvas(
+                state = state,
+                onAddLine = { line -> viewModel.onAddLine(line) }
+            )
             ActionsBar(
                 modifier = Modifier.align(Alignment.BottomCenter),
                 state = state,

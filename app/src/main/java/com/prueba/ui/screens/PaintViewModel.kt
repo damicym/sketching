@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import com.prueba.data.ColorOption
 import com.prueba.data.DisplayableSubAction
 import com.prueba.data.DrawTool
+import com.prueba.data.Line
 import com.prueba.data.MainAction
 import com.prueba.data.MainOption
 import com.prueba.data.PaintUiState
@@ -72,4 +73,9 @@ class PaintViewModel : ViewModel() {
     private fun redo() {
 
     }
+
+    fun onAddLine(line: Line) {
+        _uiState.update { it.copy(lines = it.lines + line) }
+    }
+
 }

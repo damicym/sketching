@@ -14,8 +14,10 @@ import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.TextFields
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.Dp
 import com.prueba.R
 
 enum class MainAction(
@@ -44,6 +46,13 @@ object PaintConfig {
     const val MIN_STROKE_WIDTH = 6f
     const val MAX_STROKE_WIDTH = 32f
     val TOGGLE_MENU_ICON = Icons.Default.ChevronLeft
+    const val STROKE_WIDTH_SLIDER_STEPS = 3
+    const val STROKE_WIDTH_INIT_STEP = 2
+
+    val DEFAULT_STROKE_WIDTH: Float =
+        MIN_STROKE_WIDTH + (MAX_STROKE_WIDTH - MIN_STROKE_WIDTH) *
+                (STROKE_WIDTH_INIT_STEP.toFloat() / (STROKE_WIDTH_SLIDER_STEPS + 1))
+
 }
 
 enum class DrawTool(
@@ -88,7 +97,14 @@ data class PaintUiState(
     val displayingSubAction: DisplayableSubAction? = null,
     val selectedTool: DrawTool = DrawTool.BRUSH,
     val selectedColorOpt: ColorOption = ColorOption.BLACK,
-    val strokeWidth: Float = 8f,
-    val isOptsDropdownExpanded: Boolean = false
-    /* acá algo de historial probablemente */
+    val strokeWidth: Float = PaintConfig.DEFAULT_STROKE_WIDTH,
+    val isOptsDropdownExpanded: Boolean = false,
+    var lines: List<Line> = emptyList()
+)
+
+data class Line(
+    val start: Offset,
+    val end: Offset,
+    val color: Color = Color.Black,
+    val strokeWidth: Float = PaintConfig.DEFAULT_STROKE_WIDTH
 )
