@@ -1,6 +1,5 @@
 package com.prueba.ui.screens
 
-import android.icu.number.IntegerWidth
 import androidx.compose.ui.geometry.Offset
 import androidx.lifecycle.ViewModel
 import com.prueba.data.ColorOption
@@ -98,11 +97,20 @@ class PaintViewModel : ViewModel() {
         }
     }
 
-    private fun startStroke() {
+    private fun startStroke(initialPos: Offset? = null) {
         _uiState.update {
-            val new = Stroke()
             it.copy(
-                strokes = it.strokes + new,
+                strokes = it.strokes + Stroke(initialPos = initialPos),
+                redoStrokes = emptyList()
+            )
+        }
+    }
+
+    private fun clearLastStrokeLines() {
+        _uiState.update {
+            val lastStroke = it.strokes.lastOrNull() ?: return@update it
+            it.copy(
+                strokes = it.strokes.dropLast(1) + lastStroke.copy(lines = emptyList()),
                 redoStrokes = emptyList()
             )
         }
@@ -121,6 +129,23 @@ class PaintViewModel : ViewModel() {
         }
     }
 
+    private fun startShape(offset: Offset) {
+        startStroke(initialPos = offset)
+    }
+
+    private fun replaceCurrentRectangle(changePosition: Offset) {
+        val initialPosition = _uiState.value.strokes.lastOrNull()?.initialPos ?: return
+        clearLastStrokeLines()
+        drawRectangle(changePosition, initialPosition)
+    }
+
+    private fun drawRectangle(changePosition: Offset, initialPoint: Offset) {
+        addLine(initialPoint, Offset(initialPoint.x, changePosition.y))
+        addLine(initialPoint, Offset(changePosition.x, initialPoint.y))
+        addLine(changePosition, Offset(initialPoint.x, changePosition.y))
+        addLine(changePosition, Offset(changePosition.x, initialPoint.y))
+    }
+
     fun onCanvasDragEnd() {
         /* cerrar la figura, etc */
     }
@@ -128,7 +153,7 @@ class PaintViewModel : ViewModel() {
     fun onCanvasDragStart(offset: Offset) {
         when (_uiState.value.selectedTool) {
             DrawTool.BRUSH, DrawTool.ERASER -> startStroke()
-            DrawTool.RECTANGLE, DrawTool.CIRCLE -> { /* startShape(offset) */ }
+            DrawTool.RECTANGLE, DrawTool.CIRCLE -> startShape(offset)
             else -> {}
         }
     }
@@ -137,6 +162,7 @@ class PaintViewModel : ViewModel() {
         when (_uiState.value.selectedTool) {
             DrawTool.BRUSH -> { addLine(changePosition - dragAmount, changePosition) }
             DrawTool.ERASER -> { addLine(changePosition - dragAmount, changePosition, ColorOption.BACKGROUND) }
+            DrawTool.RECTANGLE -> { replaceCurrentRectangle(changePosition) }
             else -> {}
         }
     }

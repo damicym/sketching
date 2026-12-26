@@ -42,15 +42,15 @@ enum class MainOption(
 }
 
 object PaintConfig {
-    const val MIN_STROKE_WIDTH = 6f
-    const val MAX_STROKE_WIDTH = 32f
+    const val MIN_STROKE_WIDTH = 3f
+    const val MAX_STROKE_WIDTH = 42f
     val TOGGLE_MENU_ICON = Icons.Default.ChevronLeft
-    const val STROKE_WIDTH_SLIDER_STEPS = 3
+    const val STROKE_WIDTH_SLIDER_STEPS = 4
     const val STROKE_WIDTH_INIT_STEP = 2
 
     val DEFAULT_STROKE_WIDTH: Float =
         MIN_STROKE_WIDTH + (MAX_STROKE_WIDTH - MIN_STROKE_WIDTH) *
-                (STROKE_WIDTH_INIT_STEP.toFloat() / (STROKE_WIDTH_SLIDER_STEPS + 1))
+                ((STROKE_WIDTH_INIT_STEP.toFloat() - 1) / (STROKE_WIDTH_SLIDER_STEPS + 1))
 
 }
 
@@ -116,5 +116,6 @@ data class Line(
 
 data class Stroke(
     val lines: List<Line> = emptyList(),
-    val isClear: Boolean = false
+    val isClear: Boolean = false,
+    val initialPos: Offset? = null
 )
