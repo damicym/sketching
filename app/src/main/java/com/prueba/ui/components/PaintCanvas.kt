@@ -5,71 +5,59 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
+import com.prueba.data.ColorOption
 import com.prueba.data.Line
 import com.prueba.data.PaintUiState
+import com.prueba.data.GlobalThemeMode
+import com.prueba.ui.theme.isDark
 
 @Composable
 fun PaintCanvas(
     modifier: Modifier = Modifier,
     state: PaintUiState,
-    onAddStroke: () -> Unit,
-    onAddLine: (Line) -> Unit
+    themeMode: GlobalThemeMode,
+    onDragStart: (Offset) -> Unit,
+    onDrag: (Offset, Offset) -> Unit,
+    onDragEnd: () -> Unit,
+    onTap: (Offset) -> Unit
 ) {
-    val currentState by rememberUpdatedState(state)
-    val currentOnAddStroke by rememberUpdatedState(onAddStroke)
-    val currentOnAddLine by rememberUpdatedState(onAddLine)
+    val currentIsDark by rememberUpdatedState(themeMode.isDark())
 
     Canvas(
         modifier = modifier
             .fillMaxSize()
-            .background(Color.White)
+            .background(ColorOption.BACKGROUND.colorFor(currentIsDark))
             .pointerInput(Unit) {
                 detectDragGestures(
+                    onDragStart = { offset -> onDragStart(offset) },
                     onDrag = { change, dragAmount ->
                         change.consume()
-                        val latestState = currentState
-                        val line = Line(
-                            start = change.position - dragAmount,
-                            end = change.position,
-                            color = latestState.selectedColorOpt.color,
-                            strokeWidth = latestState.strokeWidth
-                        )
-                        currentOnAddLine(line)
+                        onDrag(change.position, dragAmount)
                     },
-                    onDragStart = {
-                        currentOnAddStroke()
-                    }
+                    onDragEnd = { onDragEnd() },
+                    onDragCancel = { onDragEnd() }
                 )
             }
             .pointerInput(Unit) {
-                detectTapGestures { offset ->
-                    val latestState = currentState
-                    val line = Line(
-                        start = offset,
-                        end = offset,
-                        color = latestState.selectedColorOpt.color,
-                        strokeWidth = latestState.strokeWidth
-                    )
-                    currentOnAddStroke()
-                    currentOnAddLine(line)
-                }
+                detectTapGestures(onTap = { offset -> onTap(offset) })
             }
     ) {
         state.strokes.forEach { stroke ->
             if (stroke.isClear) {
-                drawRect(color = Color.White)
+                drawRect(color = ColorOption.BACKGROUND.colorFor(currentIsDark))
             } else {
                 stroke.lines.forEach { line ->
                     drawLine(
-                        color = line.color,
+                        color = line.colorOpt.colorFor(currentIsDark),
                         start = line.start,
                         end = line.end,
                         strokeWidth = line.strokeWidth.dp.toPx(),

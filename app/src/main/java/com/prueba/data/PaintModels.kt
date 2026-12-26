@@ -17,7 +17,6 @@ import androidx.compose.material.icons.filled.TextFields
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.unit.Dp
 import com.prueba.R
 
 enum class MainAction(
@@ -68,8 +67,8 @@ enum class DrawTool(
     CIRCLE("Círculo", icon = Icons.Default.RadioButtonUnchecked)
 }
 
-enum class ColorOption(val label: String, val color: Color) {
-    BLACK("Negro", Color(0xFF0A0A0A)),
+enum class ColorOption(val label: String, val color: Color, val darkModeColor: Color? = null, val isDisplayable: Boolean = true) {
+    BLACK("Negro", Color(0xFF0A0A0A), Color(0xFFFFFFFF)),
     DARK_GRAY("Gris oscuro", Color(0xFF595959)),
     BLUE("Azul", Color(0xFF1049B8)),
 //    WHITE("Blanco", Color(0xFFFFFFFF)),
@@ -86,6 +85,11 @@ enum class ColorOption(val label: String, val color: Color) {
     DUSTY_ROSE("Rosa viejo", Color(0xFFC06060)),
     YELLOW("Amarillo", Color(0xFFFFD600)),
     HOT_PINK("Fucsia", Color(0xFFFF007F)),
+    BACKGROUND("Bg", Color(0xFFFFFBFE), Color(0xFF1C1B1F),false);
+
+    fun colorFor(isDark: Boolean): Color =
+        if (isDark) darkModeColor ?: color else color
+
 //    LIGHT_PINK("Rosa claro", Color(0xFFFFB6C1))
 }
 
@@ -106,7 +110,7 @@ data class PaintUiState(
 data class Line(
     val start: Offset,
     val end: Offset,
-    val color: Color = Color.Black,
+    val colorOpt: ColorOption,
     val strokeWidth: Float = PaintConfig.DEFAULT_STROKE_WIDTH
 )
 

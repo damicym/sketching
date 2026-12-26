@@ -1,5 +1,7 @@
 package com.prueba.ui.screens
 
+import android.icu.number.IntegerWidth
+import androidx.compose.ui.geometry.Offset
 import androidx.lifecycle.ViewModel
 import com.prueba.data.ColorOption
 import com.prueba.data.DisplayableSubAction
@@ -96,7 +98,7 @@ class PaintViewModel : ViewModel() {
         }
     }
 
-    fun onStartStroke() {
+    private fun startStroke() {
         _uiState.update {
             val new = Stroke()
             it.copy(
@@ -106,12 +108,52 @@ class PaintViewModel : ViewModel() {
         }
     }
 
-    fun onAddLine(line: Line) {
+    private fun addLine(start: Offset, end: Offset, colorOpt: ColorOption = _uiState.value.selectedColorOpt, strokeWidth: Float = _uiState.value.strokeWidth) {
+        val line = Line(
+            start = start,
+            end = end,
+            colorOpt = colorOpt,
+            strokeWidth = strokeWidth
+        )
         _uiState.update {
             val lastStroke = it.strokes.lastOrNull() ?: return@update it
             it.copy(strokes = it.strokes.dropLast(1) + lastStroke.copy(lines = lastStroke.lines + line))
         }
     }
 
+    fun onCanvasDragEnd() {
+        /* cerrar la figura, etc */
+    }
 
+    fun onCanvasDragStart(offset: Offset) {
+        when (_uiState.value.selectedTool) {
+            DrawTool.BRUSH, DrawTool.ERASER -> startStroke()
+            DrawTool.RECTANGLE, DrawTool.CIRCLE -> { /* startShape(offset) */ }
+            else -> {}
+        }
+    }
+
+    fun onCanvasDrag(changePosition: Offset, dragAmount: Offset) {
+        when (_uiState.value.selectedTool) {
+            DrawTool.BRUSH -> { addLine(changePosition - dragAmount, changePosition) }
+            DrawTool.ERASER -> { addLine(changePosition - dragAmount, changePosition, ColorOption.BACKGROUND) }
+            else -> {}
+        }
+    }
+
+    fun onCanvasTap(offset: Offset) {
+        when (_uiState.value.selectedTool) {
+            DrawTool.BRUSH -> {
+                startStroke()
+                addLine(offset, offset)
+            }
+            DrawTool.ERASER -> {
+                startStroke()
+                addLine(offset, offset, ColorOption.BACKGROUND)
+            }
+            DrawTool.BUCKET -> { /* fill(offset) */ }
+            DrawTool.TEXT -> { /* startText(offset) */ }
+            DrawTool.RECTANGLE, DrawTool.CIRCLE -> {}
+        }
+    }
 }

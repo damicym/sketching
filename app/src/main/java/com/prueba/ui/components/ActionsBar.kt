@@ -24,7 +24,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.prueba.data.DisplayableSubAction
 import com.prueba.data.ColorOption
@@ -32,7 +31,8 @@ import com.prueba.data.DrawTool
 import com.prueba.data.MainAction
 import com.prueba.data.PaintConfig
 import com.prueba.data.PaintUiState
-import com.prueba.ui.theme.MyApplicationTheme
+import com.prueba.data.GlobalThemeMode
+import com.prueba.ui.theme.isDark
 
 @Composable
 fun ActionsBar(
@@ -43,8 +43,12 @@ fun ActionsBar(
     onColorClick: (ColorOption) -> Unit = {},
     onChangeStrokeWidth: (Float) -> Unit = {},
     onReadyStrokeWidth: (Float) -> Unit = {},
-    iconRotation: Float = 0f
+    iconRotation: Float = 0f,
+    themeMode: GlobalThemeMode
 ) {
+    val isDark = themeMode.isDark()
+    val selectedColor = state.selectedColorOpt.colorFor(isDark)
+
     val barShape = if (
         state.displayingSubAction == DisplayableSubAction.COLOR
         || state.displayingSubAction == DisplayableSubAction.STROKE_WIDTH
@@ -108,7 +112,7 @@ fun ActionsBar(
                         Surface(
                             modifier = Modifier.size(32.dp),
                             shape = CircleShape,
-                            color = state.selectedColorOpt.color,
+                            color = selectedColor,
                             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
                         ) {}
                     }
@@ -129,7 +133,7 @@ fun ActionsBar(
                     )
                 }
                 DisplayableSubAction.COLOR -> {
-                    val colorOpts = ColorOption.entries
+                    val colorOpts = ColorOption.entries.filter { it.isDisplayable }
                     val colorCount = colorOpts.count()
                     val colorRowCount = if (colorCount <= 6) 1
                         else if (colorCount % 2 == 0) 2
@@ -152,7 +156,7 @@ fun ActionsBar(
                                     Surface(
                                         onClick = { onColorClick(option) },
                                         shape = CircleShape,
-                                        color = option.color,
+                                        color = option.colorFor(isDark),
                                         border = BorderStroke(
                                             width = if (isSelected) 3.dp else 1.dp,
                                             color = if (isSelected) MaterialTheme.colorScheme.primary else Color.Gray
@@ -169,6 +173,7 @@ fun ActionsBar(
                         value = state.strokeWidth,
                         onChange = { onChangeStrokeWidth(it) },
                         onFinished = { onReadyStrokeWidth(it) },
+                        selectedColor = selectedColor,
                         state = state
                     )
                 }
@@ -183,6 +188,7 @@ private fun MySlider(
     value: Float,
     onChange: (Float) -> Unit,
     onFinished: (Float) -> Unit,
+    selectedColor: Color,
     state: PaintUiState
 ){
     val animatedThumbSize by animateDpAsState(
@@ -207,7 +213,7 @@ private fun MySlider(
             ) {
                 Surface(
                     shape = CircleShape,
-                    color = state.selectedColorOpt.color,
+                    color = selectedColor,
                     modifier = Modifier.size(animatedThumbSize)
                 ) {}
             }
@@ -216,7 +222,7 @@ private fun MySlider(
             SliderDefaults.Track(
                 sliderState = sliderState,
                 colors = SliderDefaults.colors(
-                    activeTrackColor = state.selectedColorOpt.color,
+                    activeTrackColor = selectedColor,
                     inactiveTrackColor = MaterialTheme.colorScheme.secondaryContainer
                 ),
                 thumbTrackGapSize = 1.dp,
@@ -224,14 +230,4 @@ private fun MySlider(
             )
         }
     )
-}
-
-@Preview(showBackground = true)
-@Composable
-private fun ActionsBarPreview() {
-    MyApplicationTheme {
-        ActionsBar(
-            onActionClick = {},
-        )
-    }
 }
