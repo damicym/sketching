@@ -5,6 +5,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.toArgb
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import com.prueba.data.ColorOption
 import com.prueba.data.DisplayableSubAction
 import com.prueba.data.DrawElement
@@ -16,10 +17,12 @@ import com.prueba.data.PaintConfig
 import com.prueba.data.PaintUiState
 import com.prueba.data.ShapeType
 import com.prueba.utils.floodFill
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import kotlin.math.abs
 
 class PaintViewModel : ViewModel() {
@@ -193,9 +196,9 @@ class PaintViewModel : ViewModel() {
                 val intColor = _uiState.value.selectedColorOpt.colorFor(isDark).toArgb()
                 val startX = offset.x.toInt()
                 val startY = offset.y.toInt()
-                val newBitmap = floodFill(canvasBitmap, startX, startY, intColor)
-                _uiState.update {
-                    it.copy(strokes = it.strokes + DrawElement.Image(newBitmap.asImageBitmap()))
+                viewModelScope.launch(Dispatchers.Default) {
+                    val newBitmap = floodFill(canvasBitmap, startX, startY, intColor) ?: return@launch
+                    startDrawElement(DrawElement.Image(newBitmap.asImageBitmap()))
                 }
             }
             DrawTool.TEXT -> { /* startText(offset) */ }

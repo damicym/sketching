@@ -9,78 +9,86 @@ fun floodFill(
     startY: Int,
     newColor: Int,
     tolerance: Int = 20
-): Bitmap {
+): Bitmap? {
     val width = bitmap.width
     val height = bitmap.height
-    if (startX !in 0 until width || startY !in 0 until height) return bitmap
+    if (startX !in 0 until width || startY !in 0 until height) return null
 
-    val pixels = IntArray(width * height)
+    val size = width * height
+    val pixels = IntArray(size)
     bitmap.getPixels(pixels, 0, width, 0, 0, width, height)
 
     val startIdx = startY * width + startX
     val targetColor = pixels[startIdx]
-    if (targetColor == newColor) return bitmap
+    if (targetColor == newColor) return null
 
-    val visited = BooleanArray(width * height)
-    val queue = ArrayDeque<Int>()
+    val targetR = (targetColor shr 16) and 0xFF
+    val targetG = (targetColor shr 8) and 0xFF
+    val targetB = targetColor and 0xFF
 
-    pixels[startIdx] = newColor
-    visited[startIdx] = true
-    queue.addLast(startIdx)
+    fun matches(idx: Int): Boolean {
+        val c = pixels[idx]
+        if (c == targetColor) return true
+        return abs(((c shr 16) and 0xFF) - targetR) <= tolerance &&
+            abs(((c shr 8) and 0xFF) - targetG) <= tolerance &&
+            abs((c and 0xFF) - targetB) <= tolerance
+    }
 
-    while (queue.isNotEmpty()) {
-        val idx = queue.removeFirst()
-        val x = idx % width
-        val y = idx / width
+    val visited = BooleanArray(size)
+    val stack = IntArray(size)
+    var top = 0
 
-        if (x > 0) {
-            val left = idx - 1
-            if (!visited[left] && isSimilarColor(pixels[left], targetColor, tolerance)) {
-                pixels[left] = newColor
-                visited[left] = true
-                queue.addLast(left)
-            }
+    stack[top++] = startIdx
+
+    while (top > 0) {
+        val seed = stack[--top]
+        if (visited[seed]) continue
+
+        val y = seed / width
+        val rowStart = y * width
+        val rowEnd = rowStart + width - 1
+
+        var left = seed
+        while (left > rowStart && !visited[left - 1] && matches(left - 1)) {
+            left--
         }
-        if (x < width - 1) {
-            val right = idx + 1
-            if (!visited[right] && isSimilarColor(pixels[right], targetColor, tolerance)) {
-                pixels[right] = newColor
-                visited[right] = true
-                queue.addLast(right)
-            }
+
+        var right = seed
+        while (right < rowEnd && !visited[right + 1] && matches(right + 1)) {
+            right++
         }
-        if (y > 0) {
-            val up = idx - width
-            if (!visited[up] && isSimilarColor(pixels[up], targetColor, tolerance)) {
-                pixels[up] = newColor
-                visited[up] = true
-                queue.addLast(up)
+
+        var spanAbove = false
+        var spanBelow = false
+
+        for (i in left..right) {
+            pixels[i] = newColor
+            visited[i] = true
+
+            if (y > 0) {
+                val up = i - width
+                val matchUp = !visited[up] && matches(up)
+                if (!spanAbove && matchUp) {
+                    stack[top++] = up
+                    spanAbove = true
+                } else if (spanAbove && !matchUp) {
+                    spanAbove = false
+                }
             }
-        }
-        if (y < height - 1) {
-            val down = idx + width
-            if (!visited[down] && isSimilarColor(pixels[down], targetColor, tolerance)) {
-                pixels[down] = newColor
-                visited[down] = true
-                queue.addLast(down)
+
+            if (y < height - 1) {
+                val down = i + width
+                val matchDown = !visited[down] && matches(down)
+                if (!spanBelow && matchDown) {
+                    stack[top++] = down
+                    spanBelow = true
+                } else if (spanBelow && !matchDown) {
+                    spanBelow = false
+                }
             }
         }
     }
 
     bitmap.setPixels(pixels, 0, width, 0, 0, width, height)
     return bitmap
-}
-
-private fun isSimilarColor(c1: Int, c2: Int, tolerance: Int): Boolean {
-    val r1 = (c1 shr 16) and 0xFF
-    val g1 = (c1 shr 8) and 0xFF
-    val b1 = c1 and 0xFF
-
-    val r2 = (c2 shr 16) and 0xFF
-    val g2 = (c2 shr 8) and 0xFF
-    val b2 = c2 and 0xFF
-
-    return abs(r1 - r2) <= tolerance &&
-            abs(g1 - g2) <= tolerance &&
-            abs(b1 - b2) <= tolerance
 }
