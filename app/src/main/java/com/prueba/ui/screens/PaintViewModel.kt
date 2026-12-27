@@ -1,7 +1,9 @@
 package com.prueba.ui.screens
 
+import android.graphics.Bitmap
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.toArgb
 import androidx.lifecycle.ViewModel
 import com.prueba.data.ColorOption
 import com.prueba.data.DisplayableSubAction
@@ -13,12 +15,12 @@ import com.prueba.data.MainOption
 import com.prueba.data.PaintConfig
 import com.prueba.data.PaintUiState
 import com.prueba.data.ShapeType
+import com.prueba.utils.floodFill
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlin.math.abs
-import kotlin.reflect.typeOf
 
 class PaintViewModel : ViewModel() {
     private val _uiState = MutableStateFlow(PaintUiState())
@@ -176,7 +178,7 @@ class PaintViewModel : ViewModel() {
         }
     }
 
-    fun onCanvasTap(offset: Offset) {
+    fun onCanvasTap(offset: Offset, isDark: Boolean, canvasBitmap: Bitmap? = null) {
         when (_uiState.value.selectedTool) {
             DrawTool.BRUSH -> {
                 startDrawElement()
@@ -186,7 +188,16 @@ class PaintViewModel : ViewModel() {
                 startDrawElement()
                 addLine(offset, offset, ColorOption.BACKGROUND)
             }
-            DrawTool.BUCKET -> { /* fill(offset) */ }
+            DrawTool.BUCKET -> {
+                if (canvasBitmap == null) return
+                val intColor = _uiState.value.selectedColorOpt.colorFor(isDark).toArgb()
+                val startX = offset.x.toInt()
+                val startY = offset.y.toInt()
+                val newBitmap = floodFill(canvasBitmap, startX, startY, intColor)
+                _uiState.update {
+                    it.copy(strokes = it.strokes + DrawElement.Image(newBitmap.asImageBitmap()))
+                }
+            }
             DrawTool.TEXT -> { /* startText(offset) */ }
             DrawTool.RECTANGLE, DrawTool.CIRCLE -> {}
             DrawTool.IMAGE -> {}

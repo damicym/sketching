@@ -1,5 +1,6 @@
 package com.prueba.ui.components
 
+import android.graphics.Bitmap
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -7,8 +8,10 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.StrokeCap
@@ -24,13 +27,18 @@ import com.prueba.data.ShapeType
 import com.prueba.ui.theme.isDark
 import kotlin.math.abs
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.sp
+import com.prueba.data.DrawTool
 import com.prueba.data.PaintConfig
+import kotlinx.coroutines.launch
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.sin
@@ -43,14 +51,18 @@ fun PaintCanvas(
     onDragStart: (Offset) -> Unit,
     onDrag: (Offset, Offset) -> Unit,
     onDragEnd: () -> Unit,
-    onTap: (Offset) -> Unit
+    onTap: (Offset, Boolean, Bitmap?) -> Unit
 ) {
     val currentIsDark by rememberUpdatedState(themeMode.isDark())
+    val currentState by rememberUpdatedState(state)
     val textMeasurer = rememberTextMeasurer()
+    val graphicsLayer = rememberGraphicsLayer()
+    val coroutineScope = rememberCoroutineScope()
 
     Canvas(
         modifier = modifier
             .fillMaxSize()
+            .drawWithContent { graphicsLayer.record { this@drawWithContent.drawContent() }; drawLayer(graphicsLayer) }
             .background(ColorOption.BACKGROUND.colorFor(currentIsDark))
             .pointerInput(Unit) {
                 detectDragGestures(
@@ -64,10 +76,21 @@ fun PaintCanvas(
                 )
             }
             .pointerInput(Unit) {
-                detectTapGestures(onTap = { offset -> onTap(offset) })
+                detectTapGestures(onTap = { offset ->
+                    if (currentState.selectedTool == DrawTool.BUCKET) {
+                        coroutineScope.launch {
+                            val bitmap = graphicsLayer.toImageBitmap()
+                                .asAndroidBitmap()
+                                .copy(Bitmap.Config.ARGB_8888, true)
+                            onTap(offset, currentIsDark, bitmap)
+                        }
+                    } else {
+                        onTap(offset, currentIsDark, null)
+                    }
+                })
             }
     ) {
-        state.strokes.forEach { stroke ->
+        currentState.strokes.forEach { stroke ->
             when (stroke) {
                 is DrawElement.Clear -> drawRect(color = ColorOption.BACKGROUND.colorFor(currentIsDark))
                 is DrawElement.Freehand -> stroke.lines.forEach { line ->

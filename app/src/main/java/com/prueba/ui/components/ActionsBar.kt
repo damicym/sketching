@@ -120,17 +120,11 @@ fun ActionsBar(
                 }
                 DisplayableSubAction.DRAW_TOOL -> {
                     val tools = DrawTool.entries
-                    val toolCount = tools.count()
-                    val toolRowCount = if (toolCount <= 6) 1
-                    else if (toolCount % 2 == 0) 2
-                    else if (toolCount % 3 == 0) 3
-                    else 4
-                    val toolRows = tools.chunked(toolCount / toolRowCount)
+                    val toolRows = listOf(tools.take(5), tools.drop(5).take(4))
                     Column(
                         modifier = Modifier.padding(4.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(8.dp),
-
                         ) {
                         toolRows.forEach { column ->
                             Row(

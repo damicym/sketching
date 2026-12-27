@@ -79,7 +79,7 @@ fun PaintScreen(
                 onDragStart = { offset -> viewModel.onCanvasDragStart(offset) },
                 onDrag = { changePosition, dragAmount -> viewModel.onCanvasDrag(changePosition, dragAmount) },
                 onDragEnd = { viewModel.onCanvasDragEnd() },
-                onTap = { offset -> viewModel.onCanvasTap(offset) }
+                onTap = { offset, isDark, canvasBitmap -> viewModel.onCanvasTap(offset, isDark, canvasBitmap) }
             )
             ActionsBar(
                 modifier = Modifier.align(Alignment.BottomCenter),
