@@ -52,6 +52,7 @@ fun ActionsBar(
     val barShape = if (
         state.displayingSubAction == DisplayableSubAction.COLOR
         || state.displayingSubAction == DisplayableSubAction.STROKE_WIDTH
+        || state.displayingSubAction == DisplayableSubAction.DRAW_TOOL
         ) {
         RoundedCornerShape(28.dp)
     } else {
@@ -117,20 +118,43 @@ fun ActionsBar(
                         ) {}
                     }
                 }
-                DisplayableSubAction.DRAW_TOOL -> DrawTool.entries.forEach { tool ->
-                    val isSelected = state.selectedTool == tool
-                    MyIconBtn(
-                        icon = tool.icon,
-                        iconRes = tool.iconRes,
-                        label = tool.label,
-                        modifier = Modifier.border(
-                            width = 2.dp,
-                            color = if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent,
-                            shape = CircleShape
-                        ),
-                        iconRotation = iconRotation,
-                        onClick = { onToolClick(tool) }
-                    )
+                DisplayableSubAction.DRAW_TOOL -> {
+                    val tools = DrawTool.entries
+                    val toolCount = tools.count()
+                    val toolRowCount = if (toolCount <= 6) 1
+                    else if (toolCount % 2 == 0) 2
+                    else if (toolCount % 3 == 0) 3
+                    else 4
+                    val toolRows = tools.chunked(toolCount / toolRowCount)
+                    Column(
+                        modifier = Modifier.padding(4.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+
+                        ) {
+                        toolRows.forEach { column ->
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                column.forEach { tool ->
+                                    val isSelected = state.selectedTool == tool
+                                    MyIconBtn(
+                                        icon = tool.icon,
+                                        iconRes = tool.iconRes,
+                                        label = tool.label,
+                                        modifier = Modifier.border(
+                                            width = 2.dp,
+                                            color = if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent,
+                                            shape = CircleShape
+                                        ),
+                                        iconRotation = iconRotation,
+                                        onClick = { onToolClick(tool) }
+                                    )
+                                }
+                            }
+                        }
+                    }
                 }
                 DisplayableSubAction.COLOR -> {
                     val colorOpts = ColorOption.entries.filter { it.isDisplayable }

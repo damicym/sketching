@@ -1,19 +1,24 @@
 package com.prueba.ui.screens
 
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.lifecycle.ViewModel
 import com.prueba.data.ColorOption
 import com.prueba.data.DisplayableSubAction
+import com.prueba.data.DrawElement
 import com.prueba.data.DrawTool
 import com.prueba.data.Line
 import com.prueba.data.MainAction
 import com.prueba.data.MainOption
+import com.prueba.data.PaintConfig
 import com.prueba.data.PaintUiState
-import com.prueba.data.Stroke
+import com.prueba.data.ShapeType
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlin.math.abs
+import kotlin.reflect.typeOf
 
 class PaintViewModel : ViewModel() {
     private val _uiState = MutableStateFlow(PaintUiState())
@@ -30,7 +35,7 @@ class PaintViewModel : ViewModel() {
     private fun clearCanvas() {
         _uiState.update {
             it.copy(
-                strokes = it.strokes + Stroke(isClear = true),
+                strokes = it.strokes + DrawElement.Clear,
                 redoStrokes = emptyList()
             )
         }
@@ -97,20 +102,10 @@ class PaintViewModel : ViewModel() {
         }
     }
 
-    private fun startStroke(initialPos: Offset? = null) {
+    private fun startDrawElement(element: DrawElement = DrawElement.Freehand()) {
         _uiState.update {
             it.copy(
-                strokes = it.strokes + Stroke(initialPos = initialPos),
-                redoStrokes = emptyList()
-            )
-        }
-    }
-
-    private fun clearLastStrokeLines() {
-        _uiState.update {
-            val lastStroke = it.strokes.lastOrNull() ?: return@update it
-            it.copy(
-                strokes = it.strokes.dropLast(1) + lastStroke.copy(lines = emptyList()),
+                strokes = it.strokes + element,
                 redoStrokes = emptyList()
             )
         }
@@ -124,36 +119,50 @@ class PaintViewModel : ViewModel() {
             strokeWidth = strokeWidth
         )
         _uiState.update {
-            val lastStroke = it.strokes.lastOrNull() ?: return@update it
+            val lastStroke = it.strokes.lastOrNull() as? DrawElement.Freehand ?: return@update it
             it.copy(strokes = it.strokes.dropLast(1) + lastStroke.copy(lines = lastStroke.lines + line))
         }
     }
 
-    private fun startShape(offset: Offset) {
-        startStroke(initialPos = offset)
-    }
-
-    private fun replaceCurrentRectangle(changePosition: Offset) {
-        val initialPosition = _uiState.value.strokes.lastOrNull()?.initialPos ?: return
-        clearLastStrokeLines()
-        drawRectangle(changePosition, initialPosition)
-    }
-
-    private fun drawRectangle(changePosition: Offset, initialPoint: Offset) {
-        addLine(initialPoint, Offset(initialPoint.x, changePosition.y))
-        addLine(initialPoint, Offset(changePosition.x, initialPoint.y))
-        addLine(changePosition, Offset(initialPoint.x, changePosition.y))
-        addLine(changePosition, Offset(changePosition.x, initialPoint.y))
+    private fun editLastShape(changePosition: Offset) {
+        _uiState.update {
+            val lastStroke = it.strokes.lastOrNull() ?: return@update it
+            if (lastStroke is DrawElement.Shape) {
+                it.copy(strokes = it.strokes.dropLast(1) + lastStroke.copy(end = changePosition))
+            } else {
+                return@update it
+            }
+        }
     }
 
     fun onCanvasDragEnd() {
-        /* cerrar la figura, etc */
+        when (_uiState.value.selectedTool) {
+            DrawTool.ARROW -> {
+                val lastArrow = _uiState.value.strokes.lastOrNull() as? DrawElement.Shape ?: return
+                val width = abs(lastArrow.end.x - lastArrow.start.x)
+                val height = abs(lastArrow.end.y - lastArrow.start.y)
+                if (height < PaintConfig.MIN_ARROW_SIZE && width < PaintConfig.MIN_ARROW_SIZE) {
+                    _uiState.update {
+                        it.copy(strokes = it.strokes.dropLast(1))
+                    }
+                }
+            }
+            else -> {}
+        }
     }
 
     fun onCanvasDragStart(offset: Offset) {
         when (_uiState.value.selectedTool) {
-            DrawTool.BRUSH, DrawTool.ERASER -> startStroke()
-            DrawTool.RECTANGLE, DrawTool.CIRCLE -> startShape(offset)
+            DrawTool.BRUSH, DrawTool.ERASER -> startDrawElement()
+            DrawTool.RECTANGLE -> startDrawElement(DrawElement.Shape(
+                ShapeType.RECT, offset, offset, _uiState.value.selectedColorOpt, _uiState.value.strokeWidth
+            ))
+            DrawTool.CIRCLE -> startDrawElement(DrawElement.Shape(
+                ShapeType.OVAL, offset, offset, _uiState.value.selectedColorOpt, _uiState.value.strokeWidth
+            ))
+            DrawTool.ARROW -> startDrawElement(DrawElement.Shape(
+                ShapeType.ARROW, offset, offset, _uiState.value.selectedColorOpt, _uiState.value.strokeWidth
+            ))
             else -> {}
         }
     }
@@ -162,7 +171,7 @@ class PaintViewModel : ViewModel() {
         when (_uiState.value.selectedTool) {
             DrawTool.BRUSH -> { addLine(changePosition - dragAmount, changePosition) }
             DrawTool.ERASER -> { addLine(changePosition - dragAmount, changePosition, ColorOption.BACKGROUND) }
-            DrawTool.RECTANGLE -> { replaceCurrentRectangle(changePosition) }
+            DrawTool.RECTANGLE, DrawTool.CIRCLE, DrawTool.ARROW -> { editLastShape(changePosition) }
             else -> {}
         }
     }
@@ -170,16 +179,19 @@ class PaintViewModel : ViewModel() {
     fun onCanvasTap(offset: Offset) {
         when (_uiState.value.selectedTool) {
             DrawTool.BRUSH -> {
-                startStroke()
+                startDrawElement()
                 addLine(offset, offset)
             }
             DrawTool.ERASER -> {
-                startStroke()
+                startDrawElement()
                 addLine(offset, offset, ColorOption.BACKGROUND)
             }
             DrawTool.BUCKET -> { /* fill(offset) */ }
             DrawTool.TEXT -> { /* startText(offset) */ }
             DrawTool.RECTANGLE, DrawTool.CIRCLE -> {}
+            DrawTool.IMAGE -> {}
+            DrawTool.SELECT -> {}
+            DrawTool.ARROW -> {}
         }
     }
 }
