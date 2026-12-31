@@ -103,7 +103,8 @@ data class PaintUiState(
     val strokeWidth: Float = PaintConfig.DEFAULT_STROKE_WIDTH,
     val isOptsDropdownExpanded: Boolean = false,
     val strokes: List<DrawElement> = emptyList(),
-    val redoStrokes: List<DrawElement> = emptyList()
+    val redoStrokes: List<DrawElement> = emptyList(),
+    val displayingEntry: Boolean = false
 )
 
 data class Line(
@@ -120,14 +121,17 @@ sealed interface DrawElement {
     data class Shape(val type: ShapeType, val start: Offset, val end: Offset, val colorOpt: ColorOption, val strokeWidth: Float) : DrawElement
     data object Clear : DrawElement
     data class Text(
-        val text: String,
+        val id: String,
+        val text: String = "",
         val position: Offset,
+        val rotation: Float = 0f,
         val colorOpt: ColorOption,
-        val fontSize: Float = 24f
+        val fontSize: Float = 24f,
     ) : DrawElement
     data class Image(
         val bitmap: ImageBitmap,
         val topLeft: Offset = Offset.Zero,
-        val size: IntSize? = null
+        val size: IntSize? = null,
+        val selected: Boolean = true
     ) : DrawElement
 }

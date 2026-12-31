@@ -24,6 +24,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlin.math.abs
+import java.util.UUID
 
 class PaintViewModel : ViewModel() {
     private val _uiState = MutableStateFlow(PaintUiState())
@@ -65,7 +66,18 @@ class PaintViewModel : ViewModel() {
     }
 
     fun onToolClick(tool: DrawTool) {
-        _uiState.update { it.copy(selectedTool = tool, displayingSubAction = null) }
+        var next = tool
+        if (tool == DrawTool.IMAGE) {
+            next = _uiState.value.selectedTool
+            askForImage()
+        }
+        _uiState.update {
+            it.copy(selectedTool = next, displayingSubAction = null)
+        }
+    }
+
+    private fun askForImage() {
+
     }
 
     fun onColorClick(colorOpt: ColorOption) {
@@ -140,6 +152,29 @@ class PaintViewModel : ViewModel() {
         }
     }
 
+    fun editText(id: String? = null, text: String? = null, position: Offset? = null, rotation: Float? = null) {
+        _uiState.update { current ->
+            val targetStroke = if (id != null) current.strokes.find { it is DrawElement.Text && it.id == id }
+                else current.strokes.lastOrNull()
+            if (targetStroke == null || targetStroke !is DrawElement.Text) return@update current
+            val next = current.strokes.dropLast(1) +
+                    targetStroke.copy(text = text ?: targetStroke.text, position = position ?: targetStroke.position, rotation = rotation ?: targetStroke.rotation)
+            current.copy(strokes = next)
+        }
+    }
+
+    fun finishTextEntry(id: String? = null) {
+        _uiState.update { current ->
+            val targetStroke =
+                if (id != null) current.strokes.find { it is DrawElement.Text && it.id == id }
+                else current.strokes.lastOrNull()
+            if (targetStroke == null || targetStroke !is DrawElement.Text) return@update current
+            if (targetStroke.text.isNotEmpty()) return@update current
+            val nextStrokes = current.strokes.dropLast(1)
+            current.copy(strokes = nextStrokes)
+        }
+    }
+
     fun onCanvasDragEnd() {
         when (_uiState.value.selectedTool) {
             DrawTool.ARROW -> {
@@ -182,7 +217,8 @@ class PaintViewModel : ViewModel() {
     }
 
     fun onCanvasTap(offset: Offset, isDark: Boolean, canvasBitmap: Bitmap? = null) {
-        when (_uiState.value.selectedTool) {
+        val currentState = _uiState.value
+        when (currentState.selectedTool) {
             DrawTool.BRUSH -> {
                 startDrawElement()
                 addLine(offset, offset)
@@ -193,7 +229,7 @@ class PaintViewModel : ViewModel() {
             }
             DrawTool.BUCKET -> {
                 if (canvasBitmap == null) return
-                val intColor = _uiState.value.selectedColorOpt.colorFor(isDark).toArgb()
+                val intColor = currentState.selectedColorOpt.colorFor(isDark).toArgb()
                 val startX = offset.x.toInt()
                 val startY = offset.y.toInt()
                 viewModelScope.launch(Dispatchers.Default) {
@@ -201,7 +237,12 @@ class PaintViewModel : ViewModel() {
                     startDrawElement(DrawElement.Image(newBitmap.asImageBitmap()))
                 }
             }
-            DrawTool.TEXT -> { /* startText(offset) */ }
+            DrawTool.TEXT -> {
+                startDrawElement(DrawElement.Text(id = UUID.randomUUID().toString(), position = offset, colorOpt = currentState.selectedColorOpt, fontSize = currentState.strokeWidth))
+                _uiState.update {
+                    it.copy(displayingEntry = true)
+                }
+            }
             DrawTool.RECTANGLE, DrawTool.CIRCLE -> {}
             DrawTool.IMAGE -> {}
             DrawTool.SELECT -> {}

@@ -17,13 +17,30 @@ import com.prueba.ui.components.PaintCanvas
 import android.view.OrientationEventListener
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
+import com.prueba.data.DrawElement
 import com.prueba.data.GlobalThemeMode
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.ime
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.platform.LocalDensity
+
 
 @Composable
 fun PaintScreen(
@@ -32,6 +49,19 @@ fun PaintScreen(
     onToggleTheme: () -> Unit
 ) {
     val state by viewModel.uiState.collectAsState()
+
+    val focusManager = LocalFocusManager.current
+    val focusRequester = remember { FocusRequester() }
+
+    val isKeyboardOpen = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+    var wasKeyboardOpen by remember { mutableStateOf(false) }
+    LaunchedEffect(isKeyboardOpen) {
+        if (wasKeyboardOpen && !isKeyboardOpen) {
+            focusManager.clearFocus()
+            viewModel.finishTextEntry()
+        }
+        wasKeyboardOpen = isKeyboardOpen
+    }
 
     val hasOpenOverlay = state.displayingSubAction != null
     BackHandler(enabled = hasOpenOverlay) {
@@ -102,6 +132,26 @@ fun PaintScreen(
                 onToggleTheme = onToggleTheme,
                 state = state
             )
+        }
+        if (state.displayingEntry) {
+            val lastText = state.strokes.lastOrNull() as? DrawElement.Text
+            if (lastText != null) {
+                LaunchedEffect(Unit) {
+                    focusRequester.requestFocus()
+                }
+                BasicTextField(
+                    modifier = Modifier
+                        .size(1.dp)
+                        .alpha(0f)
+                        .focusRequester(focusRequester),
+                    value = lastText.text,
+                    onValueChange = { viewModel.editText(text = it) },
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(
+                        onDone = { focusManager.clearFocus(); viewModel.finishTextEntry() },
+                    )
+                )
+            }
         }
     }
 }
