@@ -53,6 +53,8 @@ object PaintConfig {
     const val STROKE_WIDTH_SLIDER_STEPS = 4
     const val STROKE_WIDTH_INIT_STEP = 2
     const val MIN_ARROW_SIZE = 20f
+    val SELECT_COLOR = Color(0xFF00CCFF)
+    const val SELECT_WIDTH = 10f
     val DEFAULT_STROKE_WIDTH: Float =
         MIN_STROKE_WIDTH + (MAX_STROKE_WIDTH - MIN_STROKE_WIDTH) *
                 ((STROKE_WIDTH_INIT_STEP.toFloat() - 1) / (STROKE_WIDTH_SLIDER_STEPS + 1))
@@ -104,7 +106,13 @@ data class PaintUiState(
     val isOptsDropdownExpanded: Boolean = false,
     val strokes: List<DrawElement> = emptyList(),
     val redoStrokes: List<DrawElement> = emptyList(),
-    val displayingEntry: Boolean = false
+    val displayingEntry: Boolean = false,
+    val interactingElement: InteractingElement? = null
+)
+
+data class InteractingElement(
+    val id: String,
+    val posOffset: Offset? = null
 )
 
 data class Line(

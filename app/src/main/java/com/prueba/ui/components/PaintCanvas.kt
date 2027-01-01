@@ -13,6 +13,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
@@ -30,14 +31,18 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.util.fastForEachReversed
 import com.prueba.data.DrawTool
 import com.prueba.data.PaintConfig
+import com.prueba.utils.calcTextBottomRight
+import com.prueba.utils.drawSelect
 import kotlinx.coroutines.launch
 import kotlin.math.atan2
 import kotlin.math.cos
@@ -48,10 +53,10 @@ fun PaintCanvas(
     modifier: Modifier = Modifier,
     state: PaintUiState,
     themeMode: GlobalThemeMode,
-    onDragStart: (Offset) -> Unit,
+    onDragStart: (Offset, TextMeasurer) -> Unit,
     onDrag: (Offset, Offset) -> Unit,
     onDragEnd: () -> Unit,
-    onTap: (Offset, Boolean, Bitmap?) -> Unit
+    onTap: (Offset, Boolean, Bitmap?, TextMeasurer) -> Unit
 ) {
     val currentIsDark by rememberUpdatedState(themeMode.isDark())
     val currentState by rememberUpdatedState(state)
@@ -66,7 +71,7 @@ fun PaintCanvas(
             .background(ColorOption.BACKGROUND.colorFor(currentIsDark))
             .pointerInput(Unit) {
                 detectDragGestures(
-                    onDragStart = { offset -> onDragStart(offset) },
+                    onDragStart = { offset -> onDragStart(offset, textMeasurer) },
                     onDrag = { change, dragAmount ->
                         change.consume()
                         onDrag(change.position, dragAmount)
@@ -82,10 +87,10 @@ fun PaintCanvas(
                             val bitmap = graphicsLayer.toImageBitmap()
                                 .asAndroidBitmap()
                                 .copy(Bitmap.Config.ARGB_8888, true)
-                            onTap(offset, currentIsDark, bitmap)
+                            onTap(offset, currentIsDark, bitmap, textMeasurer)
                         }
                     } else {
-                        onTap(offset, currentIsDark, null)
+                        onTap(offset, currentIsDark, null, textMeasurer)
                     }
                 })
             }
@@ -178,6 +183,14 @@ fun PaintCanvas(
                             )
                         }
                     }
+                }
+            }
+        }
+        if (currentState.selectedTool == DrawTool.TEXT) {
+            for (stroke in currentState.strokes.asReversed()) {
+                if (stroke is DrawElement.Clear) break
+                if (stroke is DrawElement.Text) {
+                    drawSelect(stroke, textMeasurer)
                 }
             }
         }

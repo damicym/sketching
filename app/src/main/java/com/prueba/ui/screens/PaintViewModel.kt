@@ -1,21 +1,28 @@
 package com.prueba.ui.screens
 
 import android.graphics.Bitmap
+import androidx.compose.animation.core.StartOffset
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.util.fastForEachReversed
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.prueba.data.ColorOption
 import com.prueba.data.DisplayableSubAction
 import com.prueba.data.DrawElement
 import com.prueba.data.DrawTool
+import com.prueba.data.InteractingElement
 import com.prueba.data.Line
 import com.prueba.data.MainAction
 import com.prueba.data.MainOption
 import com.prueba.data.PaintConfig
 import com.prueba.data.PaintUiState
 import com.prueba.data.ShapeType
+import com.prueba.utils.calcTextBottomRight
 import com.prueba.utils.floodFill
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -157,8 +164,12 @@ class PaintViewModel : ViewModel() {
             val targetStroke = if (id != null) current.strokes.find { it is DrawElement.Text && it.id == id }
                 else current.strokes.lastOrNull()
             if (targetStroke == null || targetStroke !is DrawElement.Text) return@update current
-            val next = current.strokes.dropLast(1) +
-                    targetStroke.copy(text = text ?: targetStroke.text, position = position ?: targetStroke.position, rotation = rotation ?: targetStroke.rotation)
+            val edited = targetStroke.copy(
+                text = text ?: targetStroke.text,
+                position = position ?: targetStroke.position,
+                rotation = rotation ?: targetStroke.rotation
+            )
+            val next = current.strokes.map { if (it === targetStroke) edited else it }
             current.copy(strokes = next)
         }
     }
@@ -168,11 +179,29 @@ class PaintViewModel : ViewModel() {
             val targetStroke =
                 if (id != null) current.strokes.find { it is DrawElement.Text && it.id == id }
                 else current.strokes.lastOrNull()
-            if (targetStroke == null || targetStroke !is DrawElement.Text) return@update current
-            if (targetStroke.text.isNotEmpty()) return@update current
-            val nextStrokes = current.strokes.dropLast(1)
-            current.copy(strokes = nextStrokes)
+            if (targetStroke == null || targetStroke !is DrawElement.Text) {
+                return@update current.copy(displayingEntry = false, interactingElement = null)
+            }
+            var nextStrokes = current.strokes
+            if (targetStroke.text.isEmpty()) {
+                nextStrokes = nextStrokes - targetStroke
+            }
+            current.copy(strokes = nextStrokes, displayingEntry = false, interactingElement = null)
         }
+    }
+
+    private fun offsetOnText(offset: Offset, textMeasurer: TextMeasurer): DrawElement.Text? {
+        _uiState.value.strokes.fastForEachReversed {
+            if (it is DrawElement.Clear) return null
+            if (it is DrawElement.Text) {
+                val topLeft = it.position
+                val bottomRight = calcTextBottomRight(textMeasurer, topLeft, it.text, it.fontSize.sp)
+                if (offset in Rect(topLeft, bottomRight).inflate(16f)) {
+                    return it
+                }
+            }
+        }
+        return null
     }
 
     fun onCanvasDragEnd() {
@@ -187,11 +216,16 @@ class PaintViewModel : ViewModel() {
                     }
                 }
             }
+            DrawTool.TEXT -> {
+                _uiState.update {
+                    it.copy(interactingElement = null)
+                }
+            }
             else -> {}
         }
     }
 
-    fun onCanvasDragStart(offset: Offset) {
+    fun onCanvasDragStart(offset: Offset, textMeasurer: TextMeasurer) {
         when (_uiState.value.selectedTool) {
             DrawTool.BRUSH, DrawTool.ERASER -> startDrawElement()
             DrawTool.RECTANGLE -> startDrawElement(DrawElement.Shape(
@@ -203,6 +237,14 @@ class PaintViewModel : ViewModel() {
             DrawTool.ARROW -> startDrawElement(DrawElement.Shape(
                 ShapeType.ARROW, offset, offset, _uiState.value.selectedColorOpt, _uiState.value.strokeWidth
             ))
+            DrawTool.TEXT -> {
+                val text = offsetOnText(offset, textMeasurer)
+                if (text != null) {
+                    _uiState.update {
+                        it.copy(interactingElement = InteractingElement(text.id, text.position - offset))
+                    }
+                }
+            }
             else -> {}
         }
     }
@@ -212,11 +254,15 @@ class PaintViewModel : ViewModel() {
             DrawTool.BRUSH -> { addLine(changePosition - dragAmount, changePosition) }
             DrawTool.ERASER -> { addLine(changePosition - dragAmount, changePosition, ColorOption.BACKGROUND) }
             DrawTool.RECTANGLE, DrawTool.CIRCLE, DrawTool.ARROW -> { editLastShape(changePosition) }
+            DrawTool.TEXT -> {
+                if (_uiState.value.interactingElement == null || _uiState.value.interactingElement?.posOffset == null) return
+                editText(_uiState.value.interactingElement?.id, position = changePosition + (_uiState.value.interactingElement?.posOffset as Offset))
+            }
             else -> {}
         }
     }
 
-    fun onCanvasTap(offset: Offset, isDark: Boolean, canvasBitmap: Bitmap? = null) {
+    fun onCanvasTap(offset: Offset, isDark: Boolean, canvasBitmap: Bitmap? = null, textMeasurer: TextMeasurer) {
         val currentState = _uiState.value
         when (currentState.selectedTool) {
             DrawTool.BRUSH -> {
@@ -238,9 +284,19 @@ class PaintViewModel : ViewModel() {
                 }
             }
             DrawTool.TEXT -> {
-                startDrawElement(DrawElement.Text(id = UUID.randomUUID().toString(), position = offset, colorOpt = currentState.selectedColorOpt, fontSize = currentState.strokeWidth))
+                val text = offsetOnText(offset, textMeasurer)
+                if (text == null) {
+                    startDrawElement(DrawElement.Text(
+                        id = UUID.randomUUID().toString(),
+                        position = offset,
+                        colorOpt = currentState.selectedColorOpt,
+                        fontSize = currentState.strokeWidth))
+                }
                 _uiState.update {
-                    it.copy(displayingEntry = true)
+                    it.copy(
+                        displayingEntry = true,
+                        interactingElement = if (text != null) InteractingElement(text.id) else null
+                    )
                 }
             }
             DrawTool.RECTANGLE, DrawTool.CIRCLE -> {}

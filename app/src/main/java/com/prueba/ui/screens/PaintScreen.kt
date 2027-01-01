@@ -106,10 +106,10 @@ fun PaintScreen(
             PaintCanvas(
                 state = state,
                 themeMode = themeMode,
-                onDragStart = { offset -> viewModel.onCanvasDragStart(offset) },
+                onDragStart = { offset, textMeasurer -> viewModel.onCanvasDragStart(offset, textMeasurer) },
                 onDrag = { changePosition, dragAmount -> viewModel.onCanvasDrag(changePosition, dragAmount) },
                 onDragEnd = { viewModel.onCanvasDragEnd() },
-                onTap = { offset, isDark, canvasBitmap -> viewModel.onCanvasTap(offset, isDark, canvasBitmap) }
+                onTap = { offset, isDark, canvasBitmap, textMeasurer -> viewModel.onCanvasTap(offset, isDark, canvasBitmap, textMeasurer) }
             )
             ActionsBar(
                 modifier = Modifier.align(Alignment.BottomCenter),
@@ -133,25 +133,25 @@ fun PaintScreen(
                 state = state
             )
         }
-        if (state.displayingEntry) {
-            val lastText = state.strokes.lastOrNull() as? DrawElement.Text
-            if (lastText != null) {
-                LaunchedEffect(Unit) {
-                    focusRequester.requestFocus()
-                }
-                BasicTextField(
-                    modifier = Modifier
-                        .size(1.dp)
-                        .alpha(0f)
-                        .focusRequester(focusRequester),
-                    value = lastText.text,
-                    onValueChange = { viewModel.editText(text = it) },
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                    keyboardActions = KeyboardActions(
-                        onDone = { focusManager.clearFocus(); viewModel.finishTextEntry() },
-                    )
-                )
+        val targetText =
+            (if (state.interactingElement != null) state.strokes.find { it is DrawElement.Text && it.id == state.interactingElement?.id }
+            else state.strokes.lastOrNull()) as? DrawElement.Text
+        LaunchedEffect(state.displayingEntry, targetText?.id) {
+            if (state.displayingEntry && targetText != null) {
+                focusRequester.requestFocus()
             }
         }
+        BasicTextField(
+            modifier = Modifier
+                .size(1.dp)
+                .alpha(0f)
+                .focusRequester(focusRequester),
+            value = targetText?.text ?: "",
+            onValueChange = { viewModel.editText(id = state.interactingElement?.id, text = it) },
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions(
+                onDone = { focusManager.clearFocus(); viewModel.finishTextEntry() },
+            )
+        )
     }
 }
